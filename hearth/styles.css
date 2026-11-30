@@ -194,3 +194,11 @@ input[type=range] { width: 100%; accent-color: var(--ember); }
 .trip b { font-size: 14px; color: var(--ink); }
 .trip.on { background: var(--ink); border-color: var(--ink); color: var(--line); }
 .trip.on b { color: var(--paper); }
+
+/* batch prep */
+.card.prep { background: var(--ink); color: var(--paper); }
+.card.prep h2 { color: var(--paper); }
+.card.prep .eyebrow, .card.prep .muted, .card.prep .q { color: #C9BFB0; }
+.card.prep .ing { border-color: rgba(255,255,255,.12); }
+.card.prep .btn { background: var(--ember); }
+.sheet-x { position: sticky; top: 0; float: right; margin: -4px -6px 0 8px; width: 36px; height: 36px; border-radius: 50%; background: var(--line-2); font-size: 22px; line-height: 1; color: var(--ink-2); z-index: 2; }

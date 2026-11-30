@@ -194,10 +194,11 @@ function needsFor(plan, st, range) {
     }
   };
   const [from, to] = range || [0, plan.days.length];
-  for (const d of plan.days.slice(from, to)) {
-    if (d.breakfast) add(d.breakfast, F / 4);
-    if (d.lunch && !d.lunch.startsWith('lo:')) add(d.lunch, F / 4);
-    if (d.dinner) add(d.dinner, dinnerMult(plan, d, st));
+  for (let i = from; i < to; i++) {
+    for (const slot of SLOTS) {
+      const v = plan.days[i][slot];
+      if (v && !v.startsWith('lo:')) add(v, batchMult(plan, i, slot, st));
+    }
   }
   // Daily snacks chosen on the Macros tab.
   for (const person of st.people || []) {
@@ -212,12 +213,51 @@ function needsFor(plan, st, range) {
   }
   return needs;
 }
-function dinnerMult(plan, day, st) {
-  const F = portionFactor(st.profile);
-  const idx = plan.days.indexOf(day);
-  const next = plan.days[(idx + 1) % plan.days.length];
-  const feedsLunch = next && next.lunch === 'lo:' + day.dinner;
-  return (F + (feedsLunch ? F : 0)) / 4;
+const SLOTS = ['breakfast', 'lunch', 'dinner'];
+function slotSeq(plan) {
+  const out = [];
+  plan.days.forEach((d, i) => SLOTS.forEach((s) => out.push([i, s])));
+  return out;
+}
+// The leftover slots a cooked slot feeds: every later 'lo:<id>' until the same recipe is cooked again.
+function linkedLeftovers(plan, day, slot) {
+  const rid = plan.days[day] && plan.days[day][slot];
+  if (!rid || rid.startsWith('lo:')) return [];
+  const seq = slotSeq(plan);
+  const start = seq.findIndex(([d, s]) => d === day && s === slot);
+  const out = [];
+  for (let k = start + 1; k < seq.length; k++) {
+    const [d, s] = seq[k];
+    const v = plan.days[d][s];
+    if (v === rid) break;
+    if (v === 'lo:' + rid) out.push([d, s]);
+  }
+  return out;
+}
+// Where a leftover slot's food was cooked.
+function sourceOf(plan, day, slot) {
+  const v = plan.days[day][slot];
+  if (!v || !v.startsWith('lo:')) return null;
+  const rid = v.slice(3);
+  const seq = slotSeq(plan);
+  const at = seq.findIndex(([d, s]) => d === day && s === slot);
+  for (let k = at - 1; k >= 0; k--) { const [d, s] = seq[k]; if (plan.days[d][s] === rid) return [d, s]; }
+  return null;
+}
+function batchMult(plan, day, slot, st) {
+  return (portionFactor(st.profile) / 4) * (1 + linkedLeftovers(plan, day, slot).length);
+}
+function dinnerMult(plan, day, st) { return batchMult(plan, plan.days.indexOf(day), 'dinner', st); }
+
+/* ---------- batch prep sessions ----------
+   Cooked food keeps about 4 days in the fridge, so a session covers at most 4 days. */
+function prepSessions(nDays, profile) {
+  const len = Math.max(2, Math.min(4, profile.prepEvery || 4));
+  const out = [];
+  for (let s = 0; s < nDays; s += len) out.push({ start: s, end: Math.min(nDays, s + len) });
+  const last = out[out.length - 1];
+  if (out.length > 1 && last.end - last.start === 1) { out.pop(); out[out.length - 1].end = nDays; }
+  return out;
 }
 
 function inPantry(id, st) {
@@ -362,6 +402,7 @@ function recipeScore(r, st) {
   if ((st.favorites || []).includes(r.id)) s += 3;
   if (p.goals.includes('lowcarb') && !r.tags.includes('lowcarb')) s -= 1.5;
   if (p.goals.includes('carnivore') && r.veg) s -= 3;
+  if (p.prepMode === 'batch') s += r.mp ? 2.5 : -1.5;
   // Unless they eat low carb on purpose, favor balanced plates and push down meals that won't hold them.
   const lowCarbMode = p.goals.includes('lowcarb') || p.goals.includes('carnivore');
   if (!lowCarbMode && r.mac && r.mac[0] > 0) {
@@ -422,7 +463,20 @@ function generatePlan(st, opts = {}) {
   const trials = opts.trials || 220;
   let best = null;
 
+  const batch = p.prepMode === 'batch';
+  const mains = batch ? [...pool.d, ...pool.l.filter((r) => r.mac && r.mac[1] >= 30)] : null;
   for (let t = 0; t < trials; t++) {
+    if (batch) {
+      const plan = buildBatchPlan(st, nDays, pool, mains, rnd, old, locked);
+      const cart = bestCart(needsFor(plan, st), st);
+      let score = 0;
+      for (const ses of plan.sessions) for (const rid of ses.recipes) score += recipeScore(recipeById(st, rid), st) * 1.5;
+      const budget = planBudget(p, nDays);
+      const over = Math.max(0, cart.total - budget);
+      const fitness = score - cart.waste * 0.5 - over * 3 - (cart.total / budget) * 2;
+      if (!best || fitness > best.fitness) best = { plan, cart, fitness };
+      continue;
+    }
     const days = Array.from({ length: nDays }, (_, i) => ({ breakfast: null, lunch: null, dinner: null }));
     const lockedD = new Set();
     if (old) old.days.forEach((d, i) => {
@@ -468,20 +522,85 @@ function generatePlan(st, opts = {}) {
   return best.plan;
 }
 
+function buildBatchPlan(st, nDays, pool, mains, rnd, old, locked) {
+  const p = st.profile;
+  const days = Array.from({ length: nDays }, () => ({ breakfast: null, lunch: null, dinner: null }));
+  const sessions = prepSessions(nDays, p);
+  const usedMains = new Set(), usedB = new Set();
+  const lockedMain = (i, slot) => {
+    if (!old || !locked[i + '-' + slot] || !old.days[i]) return null;
+    const v = old.days[i][slot];
+    return v && !v.startsWith('lo:') ? recipeById(st, v) : null;
+  };
+  for (const ses of sessions) {
+    const len = ses.end - ses.start;
+    const wantMains = p.lunch === 'none' ? (len >= 3 ? 2 : 1) : 2;
+    const keep = [lockedMain(ses.start, 'lunch') || lockedMain(ses.start, 'dinner'), lockedMain(ses.start, 'dinner')].filter(Boolean);
+    const picked = [...new Map(keep.map((r) => [r.id, r])).values()].slice(0, wantMains);
+    // Two different proteins per session when the pool allows it.
+    const ms = [...picked];
+    while (ms.length < wantMains) {
+      let pool2 = mains.filter((r) => !ms.some((x) => x.id === r.id) && !usedMains.has(r.id));
+      const diff = pool2.filter((r) => !ms.some((x) => x.pro === r.pro));
+      if (diff.length) pool2 = diff;
+      const r = pickDistinct(pool2.length ? pool2 : mains, 1, st, rnd)[0];
+      if (!r) break;
+      ms.push(r);
+    }
+    ms.forEach((r) => usedMains.add(r.id));
+    let bk = null;
+    if (p.breakfast) {
+      bk = lockedMain(ses.start, 'breakfast') || pickDistinct(pool.b, 1, st, rnd, usedB)[0] || pickDistinct(pool.b, 1, st, rnd)[0];
+      if (bk) usedB.add(bk.id);
+    }
+    const A = ms[0], B = ms[1] || ms[0];
+    const cooked = new Set();
+    const put = (i, slot, r) => {
+      if (!r) return;
+      days[i][slot] = cooked.has(r.id) ? 'lo:' + r.id : r.id;
+      cooked.add(r.id);
+    };
+    for (let i = ses.start; i < ses.end; i++) {
+      const k = i - ses.start;
+      if (bk) put(i, 'breakfast', bk);
+      if (p.lunch === 'none') put(i, 'dinner', k % 2 ? B : A);
+      else {
+        // Alternate so lunch and dinner are never the same plate on one day.
+        put(i, 'lunch', k % 2 ? B : A);
+        put(i, 'dinner', k % 2 ? A : B);
+      }
+    }
+    ses.recipes = [...cooked];
+  }
+  return { days, sessions, locked: { ...locked }, start: p.startDay || 0, created: Date.now(), mode: 'batch' };
+}
+
 function alternativesFor(st, dayIdx, slot) {
   const meal = slot[0];
   const used = new Set(st.plan.days.map((d) => d[slot]));
   const current = st.plan.days[dayIdx][slot];
+  const batch = st.plan.mode === 'batch' && slot !== 'breakfast';
+  const okMeal = (r) => (batch ? (eligible(r, 'd', st) || (eligible(r, 'l', st) && r.mac && r.mac[1] >= 30)) : eligible(r, meal, st));
   return allRecipes(st)
-    .filter((r) => eligible(r, meal, st) && r.id !== current)
+    .filter((r) => okMeal(r) && r.id !== current && 'lo:' + r.id !== current)
     .map((r) => {
       const trial = JSON.parse(JSON.stringify(st.plan));
-      trial.days[dayIdx][slot] = r.id;
+      swapInPlan(trial, dayIdx, slot, r.id);
       const cost = bestCart(needsFor(trial, st), st).total;
       return { r, cost, used: used.has(r.id), score: recipeScore(r, st) };
     })
     .sort((a, b) => (a.used - b.used) || (b.score - a.score) || (a.cost - b.cost))
     .slice(0, 12);
+}
+
+// Replace a slot; if it was a cooked batch, its leftovers follow the new recipe.
+function swapInPlan(plan, dayIdx, slot, newId) {
+  const old = plan.days[dayIdx][slot];
+  if (old && !old.startsWith('lo:')) {
+    for (const [d, s] of linkedLeftovers(plan, dayIdx, slot)) plan.days[d][s] = 'lo:' + newId;
+    if (plan.sessions) for (const ses of plan.sessions) ses.recipes = ses.recipes.map((x) => (x === old ? newId : x));
+  }
+  plan.days[dayIdx][slot] = newId;
 }
 
 function dayNutrition(plan, day, st) {

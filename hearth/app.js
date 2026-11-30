@@ -11,6 +11,8 @@ const DEFAULT_STATE = {
     lunch: 'leftovers',
     days: 7,
     shopEvery: 7,
+    prepMode: 'nightly',
+    prepEvery: 4,
     startDay: 0,
     maxTime: 45,
     stores: { walmart: true, samsclub: true, foodlion: true, groceryoutlet: true },
@@ -305,7 +307,12 @@ function viewSetup() {
     ${tog('breakfast', 'Breakfast', 'Rotates 3 easy breakfasts through the week')}
     <h3 style="margin-top:8px">Lunch</h3>
     ${seg('lunch', [['none', 'Skip'], ['leftovers', 'Leftovers'], ['plan', 'Plan lunches']])}
-    <div class="small muted" style="margin:6px 0 14px">Leftovers makes dinner bigger so tomorrow's lunch is covered.</div>
+    <div class="small muted" style="margin:6px 0 14px">${p.prepMode === 'batch' ? 'Lunches come from your prep containers.' : 'Leftovers makes dinner bigger so tomorrow\'s lunch is covered.'}</div>
+    <h3>Cooking style</h3>
+    ${seg('prepMode', [['nightly', 'Cook nightly'], ['batch', 'Batch prep']])}
+    ${p.prepMode === 'batch' ? `<div style="margin-top:10px">${seg('prepEvery', [[3, 'Prep every 3 days'], [4, 'Prep every 4 days']], true)}</div>
+    <div class="small muted" style="margin:6px 0 14px">Each prep day you cook ${p.breakfast ? '1 breakfast and ' : ''}2 mains and eat them until the next prep. Lunch and dinner alternate so you're never eating the same plate twice in a row. Prep days this plan: ${prepSessions(p.days || 7, p).map((x) => DAY_NAMES[((p.startDay || 0) + x.start) % 7]).join(' and ')}. Cooked food keeps about 4 days.</div>`
+    : '<div class="small muted" style="margin:6px 0 14px">A fresh dinner most nights.</div>'}
     <h3>Plan length</h3>
     ${seg('days', [[3, '3'], [4, '4'], [5, '5'], [7, '7'], [10, '10'], [14, '14']], true)}
     <div class="small muted" style="margin:6px 0 14px">Days of meals per plan. Your budget is weekly, so a ${p.days || 7}-day plan targets ${money0(planBudget(p))}.</div>
@@ -356,6 +363,43 @@ function viewSetup() {
   <p class="small muted" style="text-align:center;margin-top:4px">${SYNC_LABEL[sync.status] || ''}</p>`;
 }
 
+function loLabel(i, slot) {
+  const src = sourceOf(st.plan, i, slot);
+  if (!src) return 'Leftovers';
+  if (st.plan.mode === 'batch') {
+    const ses = (st.plan.sessions || []).find((x) => src[0] >= x.start && src[0] < x.end);
+    return `From ${dayDate(ses ? ses.start : src[0]).toLocaleDateString(undefined, { weekday: 'long' })}'s prep · reheat and eat`;
+  }
+  return src[0] === i - 1 ? 'From last night' : `Leftovers from ${dayDate(src[0]).toLocaleDateString(undefined, { weekday: 'long' })}`;
+}
+function sessionInfo(ses) {
+  const people = AGE_GROUPS.reduce((t, g) => t + (st.profile.household[g.id] || 0), 0) || 1;
+  const items = ses.recipes.map((rid) => {
+    const r = recipeById(st, rid);
+    const at = slotSeq(st.plan).find(([d, s]) => d >= ses.start && d < ses.end && st.plan.days[d][s] === rid);
+    const meals = at ? 1 + linkedLeftovers(st.plan, at[0], at[1]).length : 1;
+    const portions = at ? batchMult(st.plan, at[0], at[1], st) * 4 : 4;
+    return { r, meals, portions, containers: meals * people };
+  }).filter((x) => x.r);
+  const slow = items.filter((x) => x.r.t >= 120);
+  const active = items.filter((x) => x.r.t < 120).map((x) => x.r.t);
+  // Overlapping cook times, plus setup and portioning (about 1 min per 3 containers).
+  const boxes = items.reduce((t, x) => t + x.containers, 0);
+  const mins = Math.round((active.reduce((a, b) => a + b, 0) * 0.8 + (slow.length ? 20 : 0) + 10 + boxes / 3) / 5) * 5;
+  return { items, mins, containers: items.reduce((t, x) => t + x.containers, 0), slow };
+}
+function prepCard(ses, idx) {
+  const info = sessionInfo(ses);
+  const day = dayDate(ses.start).toLocaleDateString(undefined, { weekday: 'long' });
+  return `<div class="card prep">
+    <div class="row between"><div class="eyebrow">${day} prep</div><span class="small muted">about ${info.mins} min${info.slow.length ? ' + slow cooker' : ''}</span></div>
+    <h2 style="margin:6px 0 10px">Cook once, eat through ${dayDate(ses.end - 1).toLocaleDateString(undefined, { weekday: 'long' })}</h2>
+    ${info.items.map((x) => `<div class="ing"><span>${esc(x.r.n)}</span><span class="q">${x.portions.toFixed(1)} portions · ${x.meals} meals</span></div>`).join('')}
+    <div class="row between" style="margin-top:12px"><span class="small muted">${info.containers} containers</span>
+      <button class="btn sm" data-a="prepGuide" data-i="${idx}">Prep guide</button></div>
+  </div>`;
+}
+
 function slotRow(day, i, slot) {
   const id = day[slot];
   const lockKey = i + '-' + slot;
@@ -370,8 +414,8 @@ function slotRow(day, i, slot) {
   return `<div class="meal ${slot} ${isLo ? 'lo' : ''}">
     <div class="slot">${label}</div>
     <div class="grow">
-      <button class="title" data-a="open" data-id="${r.id}" data-day="${i}" data-slot="${slot}">${isLo ? 'Leftovers: ' : ''}${esc(r.n)}</button>
-      <div class="meta">${isLo ? 'From last night' : `${r.t >= 120 ? 'Slow cooker' : r.t + ' min'}${r.mac[0] > 0 ? ' · ' + r.mac[1] + 'g protein' : ''}`} ${r.ai ? '<span class="tag ai">AI</span>' : ''}${isLo ? '' : tags}</div>
+      <button class="title" data-a="open" data-id="${r.id}" data-day="${i}" data-slot="${slot}">${isLo && st.plan.mode !== 'batch' ? 'Leftovers: ' : ''}${esc(r.n)}</button>
+      <div class="meta">${isLo ? loLabel(i, slot) : `${r.t >= 120 ? 'Slow cooker' : r.t + ' min'}${r.mac[0] > 0 ? ' · ' + r.mac[1] + 'g protein' : ''}`} ${r.ai ? '<span class="tag ai">AI</span>' : ''}${isLo ? '' : tags}</div>
     </div>
     <button class="icon-btn ${locked ? 'on' : ''}" data-a="lock" data-k="${lockKey}" aria-label="lock">${locked ? ICON.lock : ICON.unlock}</button>
     <button class="icon-btn" data-a="swap" data-day="${i}" data-slot="${slot}" aria-label="swap">${ICON.swap}</button>
@@ -431,7 +475,8 @@ function viewPlan() {
 
   ${st.plan.days.map((d, i) => {
     const date = dayDate(i);
-    return `<div class="day">
+    const sesIdx = st.plan.mode === 'batch' && st.plan.sessions ? st.plan.sessions.findIndex((x) => x.start === i) : -1;
+    return `${sesIdx >= 0 ? prepCard(st.plan.sessions[sesIdx], sesIdx) : ''}<div class="day">
       <div class="day-head"><h2>${date.toLocaleDateString(undefined, { weekday: 'long' })}</h2><span class="small muted grow">${fmtDate(date)}</span>
         ${(() => { const pr = activePerson(); if (!pr) return ''; const t = macroTargets(pr); const m = personDay(pr, d, st.plan, st);
           return `<span class="small num" title="${esc(pr.name)}"><b style="color:${pctColor(m[0] / t.cal * 100, 'cal')}">${m[0].toLocaleString()}</b> cal · <b style="color:${pctColor(m[1] / t.p * 100, 'p')}">${m[1]}g</b> P</span>`; })()}</div>
@@ -688,8 +733,12 @@ function sheetRecipe(sh) {
   const r = recipeById(st, sh.id);
   if (!r) return '';
   const F = portionFactor(st.profile);
-  let mult = F / 4;
-  if (sh.slot === 'dinner' && st.plan) mult = dinnerMult(st.plan, st.plan.days[sh.day], st);
+  let mult = F / 4, meals = 1;
+  if (st.plan && sh.day != null && sh.slot) {
+    const v = st.plan.days[sh.day][sh.slot] || '';
+    const src = v.startsWith('lo:') ? sourceOf(st.plan, sh.day, sh.slot) : [sh.day, sh.slot];
+    if (src) { mult = batchMult(st.plan, src[0], src[1], st); meals = 1 + linkedLeftovers(st.plan, src[0], src[1]).length; }
+  }
   const portions = mult * 4;
   const fav = st.favorites.includes(r.id);
   const inPlan = sh.day != null;
@@ -706,7 +755,7 @@ function sheetRecipe(sh) {
     ${(() => { const pr = activePerson(); if (!pr || !(r.mac && r.mac[0] > 0)) return ''; const k = effPortion(pr);
       return `<div class="notice" style="margin:10px 0 0"><b>${esc(pr.name)}'s plate (${k.toFixed(2)}×):</b> ${Math.round(r.mac[0] * k)} cal · ${Math.round(r.mac[1] * k)}g protein · ${Math.round(r.mac[2] * k)}g carbs · ${Math.round(r.mac[3] * k)}g fat</div>`; })()}
     <div class="divider"></div>
-    <div class="row between"><h3 style="margin:0">Ingredients</h3><span class="small muted">${portions.toFixed(1)} adult portions${sh.slot === 'dinner' && mult > F / 4 + 0.01 ? ', with lunch leftovers' : ''}</span></div>
+    <div class="row between"><h3 style="margin:0">Ingredients</h3><span class="small muted">${portions.toFixed(1)} adult portions${meals > 1 ? `, covers ${meals} meals` : ''}</span></div>
     ${r.i.map(([id, q]) => {
       const it = CATALOG[id];
       const c = cartItems[id];
@@ -742,6 +791,27 @@ function sheetAddTo(sh) {
   return `<div class="eyebrow">Add to week</div><h1>${esc(r.n)}</h1><p class="small muted">Replaces the ${slot} on the day you pick.</p>
     ${st.plan.days.map((d, i) => `<button class="alt" data-a="pick" data-id="${r.id}" data-day="${i}" data-slot="${slot}">
       <span class="grow"><b>${dayDate(i).toLocaleDateString(undefined, { weekday: 'long' })}</b><br><span class="small muted">Now: ${d[slot] ? esc((recipeById(st, d[slot].replace('lo:', '')) || {}).n || '') : 'nothing planned'}</span></span></button>`).join('')}`;
+}
+
+function sheetPrep(sh) {
+  const ses = st.plan.sessions[sh.i];
+  const info = sessionInfo(ses);
+  const day = dayDate(ses.start).toLocaleDateString(undefined, { weekday: 'long' });
+  const oven = (r) => r.s.some((x) => /oven|bake|roast|°F|air fryer/i.test(x));
+  const order = [...info.items].sort((a, b) => (b.r.t >= 120) - (a.r.t >= 120) || oven(b.r) - oven(a.r) || b.r.t - a.r.t);
+  const rice = order.filter((x) => x.r.i.some(([id]) => ['rice', 'quinoa'].includes(id)));
+  return `<div class="eyebrow">${day} prep · about ${info.mins} min</div><h1>Prep guide</h1>
+    <div class="notice"><b>Game plan:</b> ${[
+      info.slow.length ? `start the slow cooker first (${info.slow.map((x) => esc(x.r.n)).join(', ')})` : '',
+      rice.length ? 'get one big pot of rice going for everything that needs it' : '',
+      order.some((x) => oven(x.r)) ? 'heat the oven and get sheet pans in' : '',
+      'work the stovetop recipes while those cook',
+      `portion into ${info.containers} containers, let them cool, lid and fridge`,
+    ].filter(Boolean).join(', then ')}.</div>
+    ${order.map((x, n) => `<h3 style="margin-top:18px">${n + 1}. ${esc(x.r.n)} <span class="muted" style="font-weight:400">· ${x.portions.toFixed(1)} portions, ${x.containers} containers</span></h3>
+      ${x.r.i.filter(([id]) => !inPantry(id, st)).map(([id, q]) => `<div class="ing"><span>${esc(CATALOG[id].name)}</span><span class="q">${fmtQty(q * x.portions / 4, CATALOG[id].unit)}</span></div>`).join('')}
+      <ol class="steps" style="margin-top:10px">${x.r.s.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`).join('')}
+    <div class="notice" style="margin-top:6px">Reheat: 2 to 3 min in the microwave with the lid cracked. Anything left on day 4 goes in the freezer.</div>`;
 }
 
 function sheetPrice(sh) {
@@ -789,8 +859,8 @@ function render() {
   const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['macros', 'Macros', ICON.target], ['setup', 'Setup', ICON.sliders]];
   let sheet = '';
   if (ui.sheet) {
-    const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport, price: sheetPrice, receipt: sheetReceipt }[ui.sheet.type];
-    sheet = `<div class="scrim" data-a="close"></div><div class="sheet"><div class="grab"></div>${fn(ui.sheet)}</div>`;
+    const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport, price: sheetPrice, receipt: sheetReceipt, prep: sheetPrep }[ui.sheet.type];
+    sheet = `<div class="scrim" data-a="close"></div><div class="sheet"><div class="grab"></div><button class="sheet-x" data-a="close" aria-label="Close">×</button>${fn(ui.sheet)}</div>`;
   }
   const scrollY = window.scrollY;
   const sheetEl = document.querySelector('.sheet');
@@ -865,14 +935,9 @@ const actions = {
   swap: (el) => { ui.sheet = { type: 'swap', day: Number(el.dataset.day), slot: el.dataset.slot }; render(); },
   pick: (el) => {
     const d = Number(el.dataset.day), slot = el.dataset.slot, id = el.dataset.id;
-    const days = st.plan.days;
-    const prevDinner = days[d].dinner;
-    days[d][slot] = id;
-    // Keep leftover lunches pointing at the dinner they came from.
-    if (slot === 'dinner') {
-      const next = days[(d + 1) % days.length];
-      if (next && next.lunch === 'lo:' + prevDinner) next.lunch = 'lo:' + id;
-    }
+    const wasBatch = !!linkedLeftovers(st.plan, d, slot).length;
+    swapInPlan(st.plan, d, slot, id);
+    if (wasBatch) setTimeout(() => toast('Swapped the whole batch. Its leftover meals follow.'), 50);
     recalcExtra(); save(); ui.sheet = null; render(); toast('Swapped. List updated.');
   },
   addTo: (el) => { ui.sheet = { type: 'addTo', id: el.dataset.id }; render(); },
@@ -932,6 +997,7 @@ const actions = {
     saveLocal(); render(); pushCheck(id, val);
   },
   uncheck: () => { st.checked = {}; saveLocal(); render(); resetChecks(); },
+  prepGuide: (el) => { ui.sheet = { type: 'prep', i: Number(el.dataset.i) }; render(); },
   trip: (el) => { ui.trip = Number(el.dataset.v); render(); window.scrollTo(0, 0); },
   group: (el) => { st.listGroup = el.dataset.v; save(); render(); },
   have: (el) => { st.pantry[el.dataset.id] = true; save(); render(); toast(`${CATALOG[el.dataset.id].name} marked as on hand.`); },

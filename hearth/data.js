@@ -74,6 +74,7 @@ const CATALOG_ROWS = [
   ['mixed_veg','Mixed vegetables, frozen','frozen','oz',12,1.3,'','b','frozen mixed vegetables',4],
   ['corn','Sweet corn, frozen','frozen','oz',12,1.24,'','b','frozen sweet corn',4],
   ['green_beans_frozen','Green beans, frozen','frozen','lb',0.75,1.24,'','b','frozen cut green beans',4],
+  ['berries_frozen','Mixed berries, frozen','frozen','oz',48,9.98,'','b','frozen mixed berries',1.33],
   ['hash_browns','Shredded hash browns, frozen','frozen','oz',30,3.42,'','b','frozen shredded hash browns',2],
   // Bakery
   ['bread','Bread, whole wheat','bakery','slice',20,2.5,'gluten','b','whole wheat bread',2],

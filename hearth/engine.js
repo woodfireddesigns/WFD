@@ -263,7 +263,7 @@ function prepSessions(nDays, profile) {
 /* ---------- pantry inventory ----------
    st.inventory[id] = { qty, level, at }  level: 'plenty' (never buy), 'some' (about one package), or exact qty.
    Close swaps count: ground chicken covers ground turkey, 80/20 and 93/7 beef cover each other. */
-const SUBS = { ground_turkey: ['ground_chicken'], ground_chicken: ['ground_turkey'], lean_beef: ['ground_beef'], ground_beef: ['lean_beef'], green_beans: ['green_beans_frozen'], bread: ['gf_bread'], greek_yogurt: [], vanilla_yogurt: [] };
+const SUBS = { ground_turkey: ['ground_chicken'], ground_chicken: ['ground_turkey'], lean_beef: ['ground_beef'], ground_beef: ['lean_beef'], green_beans: ['green_beans_frozen'], bread: ['gf_bread'], berries: ['berries_frozen'], greek_yogurt: [], vanilla_yogurt: [] };
 function invAvail(id, st) {
   const e = st.inventory && st.inventory[id];
   if (!e || !CATALOG[id]) return 0;

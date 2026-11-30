@@ -35,14 +35,125 @@ const DEFAULT_STATE = {
 
 function load() {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY));
+    const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (raw) return { ...DEFAULT_STATE, ...raw, profile: { ...DEFAULT_STATE.profile, ...raw.profile } };
   } catch (e) { /* fresh start */ }
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
 let st = load();
-const ui = { sheet: null, toast: null, loading: null, q: '', meal: 'all', rgoal: null, favOnly: false };
-const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const ui = { sheet: null, toast: null, loading: null, q: '', meal: 'all', rgoal: null, favOnly: false, ai: null };
+const IN_CLAUDE = !!(window.claude && window.claude.use);
+
+/* ---------- persistence + household sync ----------
+   Local copy in localStorage (when allowed). Inside claude.ai the shared household copy lives in the
+   page's db: home/state holds the plan and settings, home/checks holds list check-offs per item so two
+   people shopping at once never overwrite each other. */
+const LOCAL_ONLY = ['tab', 'listGroup', 'checked'];
+const sync = { ref: null, checksRef: null, ready: false, lastSent: null, writing: false, again: false, status: IN_CLAUDE ? 'connecting' : 'local', t: null };
+
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage blocked */ } }
+function save() { saveLocal(); queuePush(); }
+
+function sharedJson() {
+  const o = {};
+  for (const k of Object.keys(st)) if (!LOCAL_ONLY.includes(k)) o[k] = st[k];
+  o.profile = { ...st.profile, apiKey: '' };
+  return JSON.stringify(o);
+}
+function queuePush() {
+  if (!sync.ref || !sync.ready || sync.status === 'readonly') return;
+  clearTimeout(sync.t);
+  sync.t = setTimeout(pushState, 700);
+}
+async function pushState() {
+  const json = sharedJson();
+  if (json === sync.lastSent) return;
+  if (sync.writing) { sync.again = true; return; }
+  sync.writing = true;
+  try {
+    await sync.ref.set({ json, at: Date.now() });
+    sync.lastSent = json;
+    if (sync.status !== 'live') { sync.status = 'live'; render(); }
+  } catch (e) { syncError(e); }
+  sync.writing = false;
+  if (sync.again) { sync.again = false; pushState(); }
+}
+function syncError(e) {
+  const code = e && e.code;
+  if (code === 'invalid_argument') sync.status = 'readonly';
+  else if (code === 'quota_exceeded') { sync.status = 'full'; toast('Shared storage is full. Delete some saved recipes.'); }
+  else if (code === 'revoked' || code === 'not_granted' || code === 'capability_disabled') sync.status = 'local';
+  else return; // transient: the next change retries
+  render();
+}
+function applyRemote(json) {
+  try {
+    const remote = JSON.parse(json);
+    const keep = { tab: st.tab, listGroup: st.listGroup, checked: st.checked, apiKey: st.profile.apiKey };
+    st = { ...DEFAULT_STATE, ...remote, tab: keep.tab, listGroup: keep.listGroup, checked: keep.checked,
+      profile: { ...DEFAULT_STATE.profile, ...remote.profile, apiKey: keep.apiKey } };
+    sync.lastSent = json;
+    saveLocal();
+    safeRender();
+  } catch (e) { /* ignore a malformed copy */ }
+}
+// Don't yank a field out from under someone who is typing.
+function safeRender() {
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && !ui.sheet) { clearTimeout(safeRender._t); safeRender._t = setTimeout(safeRender, 1200); return; }
+  render();
+}
+
+async function initSync() {
+  if (!IN_CLAUDE) return;
+  let db = null;
+  try { db = await window.claude.use('db'); } catch (e) { db = null; }
+  if (!db) { sync.status = 'local'; render(); return; }
+  sync.ref = db.doc('home/state');
+  sync.checksRef = db.doc('home/checks');
+  const timer = setTimeout(() => { if (!sync.ready) { sync.status = 'offline'; render(); } }, 10000);
+  sync.ref.onSnapshot((snap) => {
+    if (snap.metadata.fromCache && !snap.exists) return; // wait for the store's answer before seeding
+    clearTimeout(timer);
+    const first = !sync.ready;
+    sync.ready = true;
+    if (snap.exists) {
+      const d = snap.data() || {};
+      if (typeof d.json === 'string' && d.json !== sync.lastSent && !snap.metadata.hasPendingWrites) applyRemote(d.json);
+      if (!snap.metadata.fromCache && sync.status !== 'readonly') sync.status = 'live';
+    } else if (first) {
+      pushState(); // first device: seed the household copy from this one
+    }
+    if (first) render();
+  }, (e) => { clearTimeout(timer); syncError(e); if (sync.status === 'connecting') { sync.status = 'local'; render(); } });
+  sync.checksRef.onSnapshot((snap) => {
+    const items = (snap.exists && snap.data() && snap.data().items) || {};
+    const next = {};
+    for (const [k, v] of Object.entries(items)) if (v === true) next[k] = true;
+    if (JSON.stringify(next) !== JSON.stringify(st.checked)) { st.checked = next; saveLocal(); safeRender(); }
+  }, () => {});
+}
+async function pushCheck(id, val) {
+  if (!sync.checksRef || sync.status === 'readonly') return;
+  try { await sync.checksRef.update({ items: { [id]: val } }); }
+  catch (e) {
+    if (e && e.code === 'invalid_argument') {
+      try { await sync.checksRef.set({ items: { ...st.checked } }); } catch (e2) { syncError(e2); }
+    }
+  }
+}
+async function resetChecks() {
+  if (!sync.checksRef || sync.status === 'readonly') return;
+  try { await sync.checksRef.set({ items: {} }); } catch (e) { syncError(e); }
+}
+const SYNC_LABEL = {
+  live: 'Synced. Everyone you share this page with sees the same plan and list.',
+  connecting: 'Connecting to your household copy...',
+  offline: 'Can\'t reach the shared copy right now. Changes stay on this device until it reconnects.',
+  readonly: 'View only. Ask the owner to share this page with you as a Contributor to make changes.',
+  full: 'Shared storage is full.',
+  local: 'Saved on this device.',
+};
 
 /* ---------- helpers ---------- */
 const $app = document.getElementById('app');
@@ -182,15 +293,18 @@ function viewSetup() {
   </div>
 
   <div class="card section">
-    <div class="row" style="gap:8px;margin-bottom:6px"><span style="color:var(--ember);width:18px;display:inline-flex">${ICON.spark}</span><div class="eyebrow">AI recipes (optional)</div></div>
-    <p class="small muted" style="margin:0 0 10px">Paste an Anthropic API key and Claude writes fresh recipes for your family each week, priced against your stores. Without one, Hearth plans from its built-in library. The key stays on this device.</p>
-    <input class="field" type="password" autocomplete="off" placeholder="sk-ant-..." value="${esc(p.apiKey)}" data-f="apiKey">
+    <div class="row" style="gap:8px;margin-bottom:6px"><span style="color:var(--ember);width:18px;display:inline-flex">${ICON.spark}</span><div class="eyebrow">AI recipes</div></div>
+    ${ui.ai === 'sample'
+      ? `<p class="small muted" style="margin:0 0 10px">Claude is built in here. It writes fresh recipes for your family each week, priced against your stores. Tell it anything it should know.</p>`
+      : `<p class="small muted" style="margin:0 0 10px">Paste an Anthropic API key and Claude writes fresh recipes for your family each week, priced against your stores. Without one, Hearth plans from its built-in library. The key stays on this device.</p>
+    <input class="field" type="password" autocomplete="off" placeholder="sk-ant-..." value="${esc(p.apiKey)}" data-f="apiKey">`}
     <textarea class="field" style="margin-top:10px;min-height:76px" placeholder="Notes for Claude: 'kids hate mushrooms', 'grill on weekends', 'more Mexican food'" data-f="notes">${esc(p.notes)}</textarea>
   </div>
 
   <button class="btn ember" data-a="generate">${ICON.flame}${st.plan ? 'Rebuild my week' : 'Build my week'}</button>
-  ${p.apiKey ? `<button class="btn ghost" style="margin-top:10px" data-a="aiGenerate">${ICON.spark}Build it with fresh AI recipes</button>` : ''}
-  <p class="small muted" style="text-align:center;margin-top:14px">Prices are estimates until you enter what you actually paid. Hearth learns your stores from there.</p>`;
+  ${ui.ai === 'sample' || p.apiKey ? `<button class="btn ghost" style="margin-top:10px" data-a="aiGenerate">${ICON.spark}Build it with fresh AI recipes</button>` : ''}
+  <p class="small muted" style="text-align:center;margin-top:14px">Prices are estimates until you enter what you actually paid. Hearth learns your stores from there.</p>
+  <p class="small muted" style="text-align:center;margin-top:4px">${SYNC_LABEL[sync.status] || ''}</p>`;
 }
 
 function slotRow(day, i, slot) {
@@ -249,6 +363,7 @@ function viewPlan() {
       <div class="stat"><b class="num">${avg[3]}g</b><span>fat</span></div>
     </div>
     <div class="small muted" style="margin-top:8px">Per adult portion, planned meals only. Snacks not included.</div>
+    ${IN_CLAUDE ? `<div class="small muted" style="margin-top:4px">${SYNC_LABEL[sync.status] || ''}</div>` : ''}
     ${over ? `<div class="notice" style="margin:12px 0 0">Over budget. Tap <b>New week</b> to reshuffle, lock the meals you like first, add Sam's Club, or raise the max stores.</div>` : ''}
   </div>
 
@@ -390,7 +505,7 @@ function sheetRecipe(sh) {
     ${r.mac && r.mac[0] > 0 ? `<div class="stats" style="margin-top:0">
       <div class="stat"><b>${r.mac[0]}</b><span>calories</span></div><div class="stat"><b>${r.mac[1]}g</b><span>protein</span></div>
       <div class="stat"><b>${r.mac[2]}g</b><span>carbs</span></div><div class="stat"><b>${r.mac[3]}g</b><span>fat</span></div>
-    </div>` : `<div class="notice">Nutrition not calculated for this recipe. Add an API key in Setup and re-import it to get macros.</div>`}
+    </div>` : `<div class="notice">Nutrition not calculated for this recipe.${ui.ai || st.profile.apiKey ? ' Re-import it to have Claude work out the macros.' : ''}</div>`}
     <div class="divider"></div>
     <div class="row between"><h3 style="margin:0">Ingredients</h3><span class="small muted">${portions.toFixed(1)} adult portions${sh.slot === 'dinner' && mult > F / 4 + 0.01 ? ', with lunch leftovers' : ''}</span></div>
     ${r.i.map(([id, q]) => {
@@ -430,9 +545,27 @@ function sheetAddTo(sh) {
       <span class="grow"><b>${dayDate(i).toLocaleDateString(undefined, { weekday: 'long' })}</b><br><span class="small muted">Now: ${d[slot] ? esc((recipeById(st, d[slot].replace('lo:', '')) || {}).n || '') : 'nothing planned'}</span></span></button>`).join('')}`;
 }
 
+function sheetPrice(sh) {
+  const it = CATALOG[sh.id];
+  const real = st.prices[sh.id] && st.prices[sh.id][sh.store];
+  const est = priceAt(sh.id, sh.store, { ...st, prices: {} });
+  const cur = real || est || { p: it.price, pk: it.pk };
+  const unitWord = it.unit === 'ct' ? 'items' : it.unit;
+  return `<div class="eyebrow">What you paid</div><h1>${esc(it.name)}</h1>
+    <div class="chips" style="margin:6px 0 16px">${STORE_IDS.filter((s) => st.profile.stores[s]).map((s) =>
+      `<button class="chip sm ${s === sh.store ? 'on' : ''}" data-a="priceStore" data-v="${s}">${STORES[s].name}</button>`).join('')}</div>
+    <div class="row" style="gap:10px;align-items:flex-end">
+      <label class="grow"><span class="small muted">Package price ($)</span><input id="pp" class="field" inputmode="decimal" value="${cur.p.toFixed(2)}"></label>
+      <label class="grow"><span class="small muted">Amount in package (${unitWord})</span><input id="pk" class="field" inputmode="decimal" value="${cur.pk}"></label>
+    </div>
+    <p class="small muted">${est ? `Estimate here: ${money(est.p)} for ${fmtQty(est.pk, it.unit)}.` : 'Not normally stocked here.'}${real ? ` You entered ${money(real.p)} on ${new Date(real.at).toLocaleDateString()}.` : ''}</p>
+    <button class="btn ember" data-a="savePrice">Save price</button>
+    ${real ? '<button class="btn ghost" style="margin-top:8px" data-a="clearPrice">Use the estimate again</button>' : ''}`;
+}
+
 function sheetImport() {
   return `<div class="eyebrow">Add a recipe</div><h1>Paste any recipe</h1>
-    <p class="small muted">Copy a recipe from a website, Instagram caption or your notes app and paste it here. ${st.profile.apiKey ? 'Claude will map it to your stores.' : 'Hearth matches ingredients to your stores. Add an API key in Setup for smarter matching.'}</p>
+    <p class="small muted">Copy a recipe from a website, Instagram caption or your notes app and paste it here. ${ui.ai === 'sample' || st.profile.apiKey ? 'Claude maps it to your stores and works out the nutrition.' : 'Hearth matches ingredients to your stores. Add an API key in Setup for smarter matching.'}</p>
     <textarea class="field" id="importText" style="min-height:220px" placeholder="Grandma's Chicken Pot Pie&#10;&#10;Ingredients&#10;1 lb chicken breast&#10;2 cups mixed vegetables&#10;...&#10;&#10;Instructions&#10;1. Heat oven to 400°F..."></textarea>
     <div class="seg" style="margin:12px 0"><button class="on" data-a="impMeal" data-v="d">Dinner</button><button data-a="impMeal" data-v="l">Lunch</button><button data-a="impMeal" data-v="b">Breakfast</button></div>
     <button class="btn ember" data-a="doImport">Save recipe</button>`;
@@ -445,7 +578,7 @@ function render() {
   const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['setup', 'Setup', ICON.sliders]];
   let sheet = '';
   if (ui.sheet) {
-    const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport }[ui.sheet.type];
+    const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport, price: sheetPrice }[ui.sheet.type];
     sheet = `<div class="scrim" data-a="close"></div><div class="sheet"><div class="grab"></div>${fn(ui.sheet)}</div>`;
   }
   const scrollY = window.scrollY;
@@ -468,6 +601,7 @@ function rebuild(keep) {
   st.plan = generatePlan(st, { keepLocked: keep });
   st.plan.weekOf = weekStartDate().toISOString();
   st.checked = {};
+  resetChecks();
   save();
 }
 
@@ -552,7 +686,7 @@ const actions = {
     if (text.trim().length < 20) return toast('Paste the whole recipe first.');
     const meal = ui.sheet.meal || 'd';
     let r;
-    if (st.profile.apiKey) {
+    if (ui.ai === 'sample' || st.profile.apiKey) {
       ui.loading = 'Reading your recipe';
       render();
       try {
@@ -579,8 +713,12 @@ const actions = {
     st.tab = 'recipes';
     render();
   },
-  check: (el) => { st.checked[el.dataset.id] = !st.checked[el.dataset.id]; save(); render(); },
-  uncheck: () => { st.checked = {}; save(); render(); },
+  check: (el) => {
+    const id = el.dataset.id, val = !st.checked[id];
+    if (val) st.checked[id] = true; else delete st.checked[id];
+    saveLocal(); render(); pushCheck(id, val);
+  },
+  uncheck: () => { st.checked = {}; saveLocal(); render(); resetChecks(); },
   group: (el) => { st.listGroup = el.dataset.v; save(); render(); },
   have: (el) => { st.pantry[el.dataset.id] = true; save(); render(); toast(`${CATALOG[el.dataset.id].name} marked as on hand.`); },
   need: (el) => { st.pantry[el.dataset.id] = false; save(); render(); },
@@ -594,27 +732,31 @@ const actions = {
     else { st.itemStore[id] = opts[i + 1]; toast(`${CATALOG[id].name} → ${STORES[opts[i + 1]].name}`); }
     save();
   },
-  price: (el) => {
-    const id = el.dataset.id, store = el.dataset.store || 'walmart';
-    const it = CATALOG[id];
-    const cur = priceAt(id, store, st) || { p: it.price, pk: it.pk };
-    const p = prompt(`${it.name} at ${STORES[store].name}\nWhat does one package cost?`, cur.p.toFixed(2));
-    if (p === null) return;
-    const price = parseFloat(String(p).replace(/[^0-9.]/g, ''));
+  price: (el) => { ui.sheet = { type: 'price', id: el.dataset.id, store: el.dataset.store || 'walmart' }; render(); },
+  priceStore: (el) => { ui.sheet.store = el.dataset.v; render(); },
+  savePrice: () => {
+    const { id, store } = ui.sheet;
+    const price = parseFloat(String(document.getElementById('pp').value).replace(/[^0-9.]/g, ''));
+    const pk = parseFloat(document.getElementById('pk').value);
     if (!(price > 0)) return toast('Enter a price like 4.29');
-    const pkIn = prompt(`How many ${it.unit === 'ct' ? 'items' : it.unit} are in that package?`, String(cur.pk));
-    const pk = pkIn === null ? cur.pk : parseFloat(pkIn) || cur.pk;
+    if (!(pk > 0)) return toast('Enter how much is in the package');
     st.prices[id] = st.prices[id] || {};
-    st.prices[id][store] = { p: price, pk, at: Date.now() };
-    save(); render(); toast('Saved. Future plans use this price.');
+    st.prices[id][store] = { p: Math.round(price * 100) / 100, pk, at: Date.now() };
+    ui.sheet = null; save(); render(); toast('Saved. Future plans use this price.');
+  },
+  clearPrice: () => {
+    const { id, store } = ui.sheet;
+    if (st.prices[id]) delete st.prices[id][store];
+    ui.sheet = null; save(); render(); toast('Back to the estimate.');
   },
   copy: () => {
     navigator.clipboard.writeText(listText()).then(() => toast('List copied.'), () => toast('Copy failed.'));
   },
   share: () => {
     const text = listText();
-    if (navigator.share) navigator.share({ title: 'Grocery list', text }).catch(() => {});
-    else navigator.clipboard.writeText(text).then(() => toast('Sharing not supported here. Copied instead.'));
+    const copy = () => navigator.clipboard.writeText(text).then(() => toast('Copied. Paste it into a text.'), () => toast('Copy failed.'));
+    if (navigator.share && !IN_CLAUDE) navigator.share({ title: 'Grocery list', text }).catch((e) => { if (e && e.name !== 'AbortError') copy(); });
+    else copy();
   },
 };
 
@@ -664,8 +806,10 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); } });
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if (!IN_CLAUDE && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 render();
+initSync();
+sampleFn().then((s) => { if (s) { ui.ai = 'sample'; render(); } });

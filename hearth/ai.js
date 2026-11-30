@@ -76,7 +76,27 @@ Rules:
 - Respect allergies strictly. Never include an avoided ingredient.
 - Reuse perishable ingredients across recipes to cut waste and stay on budget.`;
 
+// Inside a claude.ai page, Claude is built in (no key). Elsewhere, fall back to the user's API key.
+let _sample;
+async function sampleFn() {
+  if (_sample !== undefined) return _sample;
+  try { _sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { _sample = null; }
+  return _sample;
+}
+
 async function aiCall(st, userText, schema) {
+  const s = await sampleFn();
+  if (s) {
+    const prompt = `${SYSTEM}\n\n${userText}\n\nRespond with ONLY a JSON value that matches this JSON Schema exactly (no prose, no code fences):\n${JSON.stringify(schema)}`;
+    try {
+      return await s.json(prompt, { modelTier: 'complex' });
+    } catch (e) {
+      if (e && e.code === 'rate_limited') throw new Error('Claude is busy. Try again in a minute.');
+      if (e && e.code === 'not_granted') throw new Error('Allow Claude access for this page to use AI recipes.');
+      throw new Error((e && e.message) || 'Claude could not finish.');
+    }
+  }
+  if (!st.profile.apiKey) throw new Error('Add an API key in Setup to use AI here.');
   const client = await aiClient(st.profile.apiKey);
   const stream = client.beta.messages.stream({
     model: AI_MODEL,
@@ -97,11 +117,11 @@ async function aiCall(st, userText, schema) {
 function toRecipe(a, prefix) {
   return {
     id: prefix + Math.random().toString(36).slice(2, 8),
-    n: a.name, m: a.meal, t: a.minutes, pro: a.protein_source,
+    n: String(a.name).slice(0, 80), m: a.meal, t: Math.max(5, Number(a.minutes) || 30), pro: PRO_ENUM.includes(a.protein_source) ? a.protein_source : 'veg',
     k: a.kid_friendly ? 1 : 0, h: a.heart_healthy ? 1 : 0,
-    mac: [a.calories, a.protein_g, a.carbs_g, a.fat_g],
-    i: a.ingredients.filter((x) => CATALOG[x.id] && x.qty > 0).map((x) => [x.id, x.qty]),
-    s: a.steps, ai: true,
+    mac: [a.calories, a.protein_g, a.carbs_g, a.fat_g].map((v) => Math.max(0, Math.round(Number(v) || 0))),
+    i: a.ingredients.filter((x) => x && CATALOG[x.id] && Number(x.qty) > 0).map((x) => [x.id, Number(x.qty)]),
+    s: a.steps.map(String), ai: true,
   };
 }
 
@@ -121,7 +141,10 @@ Keep the full week's groceries near the budget. Vary the proteins. Make at least
 CATALOG (id | name | unit | Walmart price):
 ${catalogForPrompt()}`;
   const out = await aiCall(st, ask, schema);
-  return out.recipes.map((r) => toRecipe(r, 'ai-'));
+  const list = Array.isArray(out) ? out : out && Array.isArray(out.recipes) ? out.recipes : [];
+  const recipes = list.filter(validRecipe).map((r) => toRecipe(r, 'ai-')).filter((r) => r.i.length >= 2);
+  if (!recipes.length) throw new Error('Claude returned no usable recipes. Try again.');
+  return recipes;
 }
 
 async function aiParseRecipe(st, text) {
@@ -132,5 +155,11 @@ ${text}
 
 CATALOG (id | name | unit | Walmart price):
 ${catalogForPrompt()}`;
-  return toRecipe(await aiCall(st, ask, recipeSchema()), 'my-');
+  const out = await aiCall(st, ask, recipeSchema());
+  if (!validRecipe(out)) throw new Error('Could not read that recipe.');
+  return toRecipe(out, 'my-');
+}
+
+function validRecipe(a) {
+  return a && typeof a.name === 'string' && ['b', 'l', 'd'].includes(a.meal) && Array.isArray(a.ingredients) && Array.isArray(a.steps);
 }

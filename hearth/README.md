@@ -3,10 +3,11 @@
 Private family meal planner. You set the weekly budget, the household (by age), health goals and allergies. Hearth builds the week's meals, scales every recipe to your family, and produces one grocery list split across Walmart, Sam's Club, Food Lion and Grocery Outlet at the lowest combined price.
 
 ## Run it
-- **Phone:** host the `hearth/` folder anywhere static (Vercel, Netlify, GitHub Pages), open it in Safari, then Share → Add to Home Screen. Works offline after the first load.
+- **Live (private):** https://claude.ai/artifact/Xw33Tf5TqDypMVkiP3NxUw. Inside claude.ai the plan, prices and list sync across everyone the page is shared with (Contributor access to edit), and Claude is built in, no API key needed.
+- **Self-hosted phone app:** host the `hearth/` folder anywhere static (Vercel, Netlify, GitHub Pages), open it in Safari, then Share → Add to Home Screen. Works offline after the first load.
 - **Local:** `cd hearth && python3 -m http.server 8000`, then open http://localhost:8000.
 
-No build step, no backend, no account. Data stays in the browser on that device.
+No build step, no backend. Self-hosted, data stays in the browser on that device. On claude.ai it syncs through the page's database (`home/state` for plan and settings, `home/checks` for per-item check-offs).
 
 ## How it works
 | Piece | File |

@@ -1,0 +1,764 @@
+{
+ "store": "aldi",
+ "address": "30248 Dagsboro Rd, Salisbury, MD 21801",
+ "asOf": "2026-11-30",
+ "basis": "national online",
+ "items": {
+  "chicken_breast": {
+   "p": 8.36,
+   "pk": 4.2,
+   "desc": "Kirkwood BSB chicken breast family pack ~4.2 lb @ $1.99/lb (fall price cut, announced thru at least Nov 3; regular Kirkwood breasts $3.29/lb) [likely expired sa",
+   "src": "https://www.aldi.us/store/aldi/products/19554637-fresh-family-pack-chicken-breasts-per-lb",
+   "conf": "low"
+  },
+  "chicken_thigh": {
+   "p": 8.05,
+   "pk": 3,
+   "desc": "Kirkwood boneless skinless chicken thighs, 48 oz",
+   "src": "https://www.aldi.us/store/aldi/products/19347700-kirkwood-boneless-skinless-chicken-thighs-48-oz",
+   "conf": "medium"
+  },
+  "ground_beef": {
+   "p": 5.79,
+   "pk": 1,
+   "desc": "Aldi 80/20 ground beef, $5.79/lb (June 2026 comparison article; aldi.us snippets $5.29-5.69/lb, ~2.25 lb trays)",
+   "src": "https://moneylion.com/trending/money/aldi-vs-walmart-better-prices-summer-basics",
+   "conf": "low"
+  },
+  "ground_turkey": {
+   "p": 5.19,
+   "pk": 1.2,
+   "desc": "Kirkwood fresh 93% lean ground turkey, 19.2 oz",
+   "src": "https://www.aldi.us/product/kirkwood-fresh-93-lean-ground-turkey-0000000000001380",
+   "conf": "low"
+  },
+  "ground_chicken": {
+   "p": 3.69,
+   "pk": 1,
+   "desc": "Kirkwood ground chicken, $3.69/lb (2026 article, month unstated)",
+   "src": "https://www.thetakeout.com/2232742/affordable-ground-meats-2026/",
+   "conf": "low"
+  },
+  "steak": {
+   "p": 17.98,
+   "pk": 1.8,
+   "desc": "USDA Choice Black Angus top sirloin, $9.99/lb, ~1.8 lb pkg (est.)",
+   "src": "https://www.aldi.us/store/aldi/products/17679795-beef-choice-black-angus-top-sirloin-steak-per-lb",
+   "conf": "low"
+  },
+  "lean_beef": {
+   "p": 7.39,
+   "pk": 1,
+   "desc": "93/7 lean ground beef, $7.39/lb, ~1 lb pkg",
+   "src": "https://www.aldi.us/store/aldi/products/17679850-93-lean-ground-beef-per-lb",
+   "conf": "medium"
+  },
+  "pepperoni": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "chuck_roast": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "pork_chops": {
+   "p": 4.49,
+   "pk": 1.13,
+   "desc": "USDA premium boneless center cut pork chops $3.99/lb, ~1.13 lb pkg (est.)",
+   "src": "https://www.aldi.us/store/aldi/products/20275650-boneless-center-cut-pork-chops-per-lb",
+   "conf": "low"
+  },
+  "pork_shoulder": {
+   "p": 13.46,
+   "pk": 4.5,
+   "desc": "Boneless half butt pork roast $2.99/lb, ~4.5 lb (est.)",
+   "src": "https://www.aldi.us/en/grocery-goods/fresh-right-now/fresh-meats/pork/pork-detail/ps/p/thin-sliced-boneless-pork-chops-1/",
+   "conf": "low"
+  },
+  "bacon": {
+   "p": 4.35,
+   "pk": 16,
+   "desc": "Appleton Farms premium hardwood smoked sliced bacon, 16 oz",
+   "src": "https://www.aldi.us/store/aldi/products/18647763-appleton-farms-premium-sliced-bacon-16-oz",
+   "conf": "medium"
+  },
+  "sausage": {
+   "p": 3.15,
+   "pk": 1.1875,
+   "desc": "Mild Italian sausage links, 19 oz (Aldi exclusive)",
+   "src": "https://www.aldi.us/product/mild-italian-sausage-links-19-oz-0000000000002221",
+   "conf": "medium"
+  },
+  "deli_turkey": {
+   "p": 6.25,
+   "pk": 16,
+   "desc": "Lunch Mate deli style oven roasted turkey breast, 16 oz",
+   "src": "https://www.aldi.us/store/aldi/products/18649640-lunch-mate-deli-style-oven-roasted-turkey-breast-16-oz",
+   "conf": "medium"
+  },
+  "salmon": {
+   "p": 9.99,
+   "pk": 1,
+   "desc": "Atlantic salmon (Mediterranean herb portion), ~$9.99/lb avg; plain fresh fillet not found",
+   "src": "https://www.aldi.us/?gad_source=1",
+   "conf": "low"
+  },
+  "tilapia": {
+   "p": 9.75,
+   "pk": 2,
+   "desc": "Fremont Fish Market tilapia fillets value pack, 32 oz frozen",
+   "src": "https://www.aldi.us/store/aldi/products/29709493-fremont-fish-market-tilapia-value-pack-32-oz",
+   "conf": "medium"
+  },
+  "shrimp": {
+   "p": 18.15,
+   "pk": 2,
+   "desc": "Fremont Fish Market large raw peeled shrimp family pack, 32 oz",
+   "src": "https://www.aldi.us/store/aldi/products/20527514-fremont-fish-market-medium-raw-peeled-shrimp-12-oz",
+   "conf": "low"
+  },
+  "tuna": {
+   "p": 1.05,
+   "pk": 1,
+   "desc": "Northern Catch chunk light tuna in water, 5 oz can",
+   "src": "https://www.aldi.us/store/aldi/products/115250-northern-catch-chunk-tuna-in-water-5-oz",
+   "conf": "medium"
+  },
+  "eggs": {
+   "p": 1.85,
+   "pk": 12,
+   "desc": "Goldhen Grade A large eggs, 12 ct (18 ct not listed online)",
+   "src": "https://www.aldi.us/product/goldhen-cage-free-large-eggs-grade-a-1-dozen-0000000000000576",
+   "conf": "medium"
+  },
+  "milk": {
+   "p": 3.19,
+   "pk": 16,
+   "desc": "Friendly Farms whole vitamin D milk, 1 gal",
+   "src": "https://www.aldi.us/store/aldi/products/16902710-friendly-farms-vitamin-d-milk-1-gal",
+   "conf": "medium"
+  },
+  "butter": {
+   "p": 3.19,
+   "pk": 32,
+   "desc": "Countryside Creamery salted butter quarters, 16 oz (seen on markdown at $2.19)",
+   "src": "https://www.aldi.us/product/countryside-creamery-salted-butter-sticks-1-lb-0000000000001523",
+   "conf": "medium"
+  },
+  "cheddar": {
+   "p": 1.75,
+   "pk": 8,
+   "desc": "Happy Farms cheddar 8 oz (block price; shredded 8 oz not listed online, usually same price)",
+   "src": "https://www.aldi.us/store/aldi/products/18647864-happy-farms-mild-cheddar-cheese-block-8-oz",
+   "conf": "low"
+  },
+  "mozzarella": {
+   "p": 3.65,
+   "pk": 16,
+   "desc": "Happy Farms shredded mozzarella, 16 oz",
+   "src": "https://www.aldi.us/products/dairy-eggs/cheese/detail/ps/p/happy-farms-mozzarella-shredded-cheese/",
+   "conf": "medium"
+  },
+  "parmesan": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "greek_yogurt": {
+   "p": 2.89,
+   "pk": 32,
+   "desc": "Friendly Farms nonfat plain Greek yogurt, 32 oz",
+   "src": "https://www.aldi.us/store/aldi/products/20249671-friendly-farms-nonfat-plain-greek-yogurt-32-oz",
+   "conf": "medium"
+  },
+  "cottage_cheese": {
+   "p": 3.15,
+   "pk": 24,
+   "desc": "Friendly Farms small curd cottage cheese, 24 oz (16 oz not listed)",
+   "src": "https://www.aldi.us/store/aldi/products/18648946-friendly-farms-cottage-cheese-24-oz",
+   "conf": "medium"
+  },
+  "sour_cream": {
+   "p": 1.95,
+   "pk": 16,
+   "desc": "Friendly Farms sour cream, 16 oz",
+   "src": "https://www.aldi.us/product/friendly-farms-sour-cream-16-oz-0000000000002088",
+   "conf": "medium"
+  },
+  "heavy_cream": {
+   "p": 4.35,
+   "pk": 4,
+   "desc": "Friendly Farms heavy whipping cream, 32 fl oz",
+   "src": "https://www.aldi.us/en/products/dairy-eggs/milk-milk-substitutes/detail/ps/p/friendly-farms-heavy-whipping-cream/",
+   "conf": "medium"
+  },
+  "cream_cheese": {
+   "p": 1.45,
+   "pk": 8,
+   "desc": "Happy Farms cream cheese, 8 oz",
+   "src": "https://www.aldi.us/store/aldi/products/20713385-happy-farms-cream-cheese-8-oz",
+   "conf": "medium"
+  },
+  "feta": {
+   "p": 2.19,
+   "pk": 4,
+   "desc": "Emporium Selection original feta crumbles, 4 oz",
+   "src": "https://www.aldi.us/store/aldi/products/20723849-emporium-selection-original-feta-cheese-crumbles-4-oz",
+   "conf": "medium"
+  },
+  "american_cheese": {
+   "p": null,
+   "pk": null,
+   "desc": "only a very stale (~6 yr old) Happy Farms singles listing found",
+   "src": null,
+   "conf": null
+  },
+  "vanilla_yogurt": {
+   "p": null,
+   "pk": null,
+   "desc": "Siggi's not carried; closest is Friendly Farms nonfat vanilla Greek yogurt 32 oz (price not found)",
+   "src": "https://www.aldi.us/store/aldi/products/114151-friendly-farms-vanilla-nonfat-greek-yogurt-32-oz",
+   "conf": "not_carried"
+  },
+  "onion": {
+   "p": 1.65,
+   "pk": 8,
+   "desc": "Yellow onions, 3 lb bag (~8 onions est.; category page shows $2.65)",
+   "src": "https://www.aldi.us/store/aldi/products/16507392-yellow-onion-bag-3-lbs",
+   "conf": "low"
+  },
+  "garlic": {
+   "p": 1.19,
+   "pk": 30,
+   "desc": "Garlic, 3 ct heads (~30 cloves; category page shows $1.75)",
+   "src": "https://www.aldi.us/store/aldi/products/17819978-garlic-3-ct",
+   "conf": "low"
+  },
+  "potato": {
+   "p": 3.09,
+   "pk": 5,
+   "desc": "Russet baking potatoes, 5 lb bag",
+   "src": "https://www.aldi.us/store/aldi/products/16417856-russet-potato-bag-5-lbs",
+   "conf": "medium"
+  },
+  "sweet_potato": {
+   "p": 2.29,
+   "pk": 3,
+   "desc": "Sweet potatoes, 3 lb bag (listings range $1.95-3.29)",
+   "src": "https://www.aldi.us/store/aldi/products/16613447-sweet-potato-bag-3-lbs",
+   "conf": "low"
+  },
+  "carrot": {
+   "p": 1.45,
+   "pk": 2,
+   "desc": "Whole carrots, 2 lb bag (produce page shows $2.19)",
+   "src": "https://www.aldi.us/product/carrots-2-lb-0000000000003552",
+   "conf": "low"
+  },
+  "celery": {
+   "p": 1.05,
+   "pk": 1,
+   "desc": "Celery, each",
+   "src": "https://www.aldi.us/store/aldi/pages/fresh-produce",
+   "conf": "medium"
+  },
+  "bell_pepper": {
+   "p": 2.49,
+   "pk": 3,
+   "desc": "Multi-colored bell peppers, 3 ct (listings $2.29-2.99)",
+   "src": "https://www.aldi.us/store/aldi/products/26274165-multi-colored-peppers-package-3-ct",
+   "conf": "low"
+  },
+  "broccoli": {
+   "p": 2.15,
+   "pk": 1,
+   "desc": "Broccoli crowns, $2.15/lb",
+   "src": "https://www.aldi.us/store/aldi/products/20206250-broccoli-crowns-per-lb",
+   "conf": "medium"
+  },
+  "green_beans": {
+   "p": 2.65,
+   "pk": 0.75,
+   "desc": "Fresh cut green beans, 12 oz bag",
+   "src": "https://www.aldi.us/store/aldi/products/71183718-green-beans",
+   "conf": "low"
+  },
+  "asparagus": {
+   "p": 2.65,
+   "pk": 1,
+   "desc": "Freshire Farms asparagus, 1 lb bunch (older listing; seen at $1.89-3.29)",
+   "src": "https://www.aldi.us/store/aldi/products/18663454-asparagus-1-lb",
+   "conf": "low"
+  },
+  "spinach": {
+   "p": 2.09,
+   "pk": 8,
+   "desc": "Little Salad Bar spinach, 8 oz (10 oz not listed)",
+   "src": "https://www.aldi.us/store/aldi/pages/fresh-produce",
+   "conf": "low"
+  },
+  "lettuce": {
+   "p": 3.95,
+   "pk": 3,
+   "desc": "Romaine lettuce hearts, 3 ct",
+   "src": "https://www.aldi.us/store/aldi/pages/fresh-produce",
+   "conf": "medium"
+  },
+  "cabbage": {
+   "p": 2.25,
+   "pk": 1,
+   "desc": "Green cabbage $0.75/lb, ~3 lb head (est.)",
+   "src": "https://www.aldi.us/store/aldi/products/25939587-cabbage-per-lb",
+   "conf": "low"
+  },
+  "tomato": {
+   "p": null,
+   "pk": null,
+   "desc": "only an old weekly-ad Roma price found",
+   "src": null,
+   "conf": null
+  },
+  "cucumber": {
+   "p": 0.85,
+   "pk": 1,
+   "desc": "Cucumber, each",
+   "src": "https://www.aldi.us/store/aldi/pages/fresh-produce",
+   "conf": "medium"
+  },
+  "zucchini": {
+   "p": 2.08,
+   "pk": 2,
+   "desc": "Zucchini package ~1 lb (~2 zucchini est.)",
+   "src": "https://www.aldi.us/store/aldi/products/128146314-freshire-farms-zucchini-package-per-lb",
+   "conf": "low"
+  },
+  "mushroom": {
+   "p": 1.75,
+   "pk": 8,
+   "desc": "Sliced white mushrooms, 8 oz (other listings $1.39-1.55)",
+   "src": "https://www.aldi.us/store/aldi/products/16355017-monterey-white-mushrooms-sliced-8-oz",
+   "conf": "low"
+  },
+  "avocado": {
+   "p": 2.39,
+   "pk": 4,
+   "desc": "Avocados bag, 4 ct (conventional; listed out of stock)",
+   "src": "https://shop.aldi.us/store/aldi/products/58618-mission-avocados-mexican-hass-3-count-4-ct",
+   "conf": "low"
+  },
+  "lemon": {
+   "p": 4.09,
+   "pk": 8,
+   "desc": "Lemons, 2 lb bag (~8 lemons est.)",
+   "src": "https://www.aldi.us/store/aldi/pages/price-drops",
+   "conf": "low"
+  },
+  "lime": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "banana": {
+   "p": 0.98,
+   "pk": 6,
+   "desc": "Bananas $0.49/lb, ~0.33 lb each -> 6 ct est.",
+   "src": "https://www.aldi.us/store/aldi/products/25720157-bananas-per-lb",
+   "conf": "medium"
+  },
+  "apple": {
+   "p": 3.98,
+   "pk": 5,
+   "desc": "Honeycrisp apples, fall cut $1.99/lb, 2 lb bag (~5 apples); sources conflict on per-lb vs per-bag; cut ran thru at least Nov 3 [likely expired sale, excluded]",
+   "src": "https://www.supermarketnews.com/company-news/aldi-cuts-prices-to-save-shoppers-86m",
+   "conf": "low"
+  },
+  "berries": {
+   "p": 2.55,
+   "pk": 16,
+   "desc": "Strawberries, 1 lb package (listings range $1.79-4.55)",
+   "src": "https://www.aldi.us/store/aldi/products/16383764-whole-strawberries-1-lb",
+   "conf": "low"
+  },
+  "green_onion": {
+   "p": 1.05,
+   "pk": 1,
+   "desc": "Green onions bunch, 5.5 oz (also seen $1.65)",
+   "src": "https://www.aldi.us/en/products/fresh-produce/fresh-vegetables-salads/detail/ps/p/green-onion",
+   "conf": "low"
+  },
+  "kale": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "squash": {
+   "p": 2.45,
+   "pk": 1,
+   "desc": "Butternut squash $0.89/lb, ~2.75 lb each (est.)",
+   "src": "https://www.aldi.us/store/aldi/products/20611721-frey-farms-butternut-squash-1-each",
+   "conf": "medium"
+  },
+  "cilantro": {
+   "p": 0.99,
+   "pk": 1,
+   "desc": "Cilantro bunch, each",
+   "src": "https://www.aldi.us/store/aldi/pages/fresh-produce",
+   "conf": "medium"
+  },
+  "stir_fry_veg": {
+   "p": 1.75,
+   "pk": 12,
+   "desc": "Season's Choice steamable broccoli stir fry, 12 oz",
+   "src": "https://www.aldi.us/store/aldi/products/26625712-season-s-choice-steamable-frozen-broccoli-stir-fry-12-oz",
+   "conf": "low"
+  },
+  "mixed_veg": {
+   "p": 1.09,
+   "pk": 12,
+   "desc": "Season's Choice steamable mixed vegetables, 12 oz",
+   "src": "https://www.aldi.us/store/aldi/products/19793641-season-s-choice-steamed-mixed-vegetables-12-oz",
+   "conf": "medium"
+  },
+  "corn": {
+   "p": 0.95,
+   "pk": 12,
+   "desc": "Season's Choice steamable super sweet corn, 12 oz",
+   "src": "https://www.aldi.us/product/season-s-choice-steamable-frozen-sweet-corn-12-oz-0000000000002372",
+   "conf": "medium"
+  },
+  "green_beans_frozen": {
+   "p": 1.09,
+   "pk": 0.75,
+   "desc": "Season's Choice steamable cut green beans, 12 oz",
+   "src": "https://www.aldi.us/product/season-s-choice-frozen-steam-cut-green-beans-12-oz-0000000000000106",
+   "conf": "medium"
+  },
+  "berries_frozen": {
+   "p": 7.05,
+   "pk": 48,
+   "desc": "Season's Choice cherry berry blend, 48 oz (closest to mixed berries)",
+   "src": "https://www.aldi.us/store/aldi/products/19936005-season-s-choice-cherry-berry-blend-dark-sweet-cherries-tart-cherries-blueberries-strawberries-48-oz",
+   "conf": "low"
+  },
+  "hash_browns": {
+   "p": 4.09,
+   "pk": 30,
+   "desc": "Season's Choice shredded hash browns, 30 oz",
+   "src": "https://www.aldi.us/store/aldi/products/20503597-season-s-choice-shredded-hash-browns-30-oz",
+   "conf": "low"
+  },
+  "bread": {
+   "p": 2.09,
+   "pk": 20,
+   "desc": "L'oven Fresh 100% whole wheat bread, 20 oz (~20 slices; some pages $2.15)",
+   "src": "https://www.aldi.us/product/l-oven-fresh-100-whole-wheat-bread-20-oz-0000000000001663",
+   "conf": "medium"
+  },
+  "gf_bread": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "buns": {
+   "p": 3.29,
+   "pk": 8,
+   "desc": "L'oven Fresh artisanal hamburger buns, 8 ct 18 oz (basic 8 ct buns price not found)",
+   "src": "https://www.aldi.us/store/aldi/products/21217195-l-oven-fresh-artisanal-bakery-buns-18-oz",
+   "conf": "low"
+  },
+  "tortillas_flour": {
+   "p": 1.75,
+   "pk": 10,
+   "desc": "Pueblo Lindo flour tortillas, 10 ct 17.5 oz",
+   "src": "https://www.aldi.us/store/aldi/products/19630529-pueblo-lindo-flour-tortillas-17-5-oz",
+   "conf": "medium"
+  },
+  "tortillas_corn": {
+   "p": 2.15,
+   "pk": 30,
+   "desc": "Pueblo Lindo white corn tortillas, 30 ct 25 oz",
+   "src": "https://www.aldi.us/store/aldi/products/19657230-pueblo-lindo-6-corn-tortillas-25-oz",
+   "conf": "medium"
+  },
+  "bagels": {
+   "p": null,
+   "pk": null,
+   "desc": "only a ~3-yr-old L'oven Fresh listing ($1.95) found",
+   "src": null,
+   "conf": null
+  },
+  "rice": {
+   "p": 2.35,
+   "pk": 6.75,
+   "desc": "Earthly Grains long grain white rice, 3 lb",
+   "src": "https://www.aldi.us/store/aldi/products/20968019-earthly-grains-long-grain-white-rice-3-lb",
+   "conf": "medium"
+  },
+  "quinoa": {
+   "p": 3.69,
+   "pk": 2.6,
+   "desc": "Simply Nature organic quinoa, 16 oz",
+   "src": "https://www.aldi.us/store/aldi/products/18648329-simply-nature-organic-quinoa-16-oz",
+   "conf": "medium"
+  },
+  "oats": {
+   "p": 4.15,
+   "pk": 13.9,
+   "desc": "Millville old fashioned rolled oats, 42 oz",
+   "src": "https://www.aldi.us/store/aldi/products/18647728-millville-hearty-100-whole-grain-old-fashioned-rolled-oats-42-oz",
+   "conf": "medium"
+  },
+  "pasta": {
+   "p": 1.25,
+   "pk": 16,
+   "desc": "Reggano penne rigate, 16 oz",
+   "src": "https://www.aldi.us/store/aldi/products/29053943-reggano-penne-rigate-16-oz",
+   "conf": "medium"
+  },
+  "spaghetti": {
+   "p": 2.09,
+   "pk": 32,
+   "desc": "Reggano spaghetti, 32 oz (16 oz not listed)",
+   "src": "https://aldi.us/products/pantry-essentials/pasta-rice-grains/detail/ps/p/reggano-spaghetti",
+   "conf": "medium"
+  },
+  "protein_pasta": {
+   "p": 2.45,
+   "pk": 14.5,
+   "desc": "Barilla Protein+ not carried; Aldi equivalent Reggano plant-based protein penne, 14.5 oz",
+   "src": "https://www.aldi.us/product/reggano-plant-based-protein-penne-pasta-14-5-oz-0000000000072959",
+   "conf": "medium"
+  },
+  "pancake_mix": {
+   "p": 4.09,
+   "pk": 5,
+   "desc": "Kodiak not carried; Aldi equivalent Millville buttermilk protein pancake & waffle mix, 20 oz (~5 cups)",
+   "src": "https://www.aldi.us/store/aldi/products/62750138-buttermilk-protein-pancake-mix",
+   "conf": "low"
+  },
+  "pineapple": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "pickles": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "egg_noodles": {
+   "p": 1.85,
+   "pk": 16,
+   "desc": "Reggano enriched wide egg noodles, 16 oz",
+   "src": "https://www.aldi.us/store/aldi/products/19646521-reggano-enriched-wide-egg-noodle-product-pastas-16-oz",
+   "conf": "medium"
+  },
+  "lentils": {
+   "p": 1.55,
+   "pk": 1,
+   "desc": "Dakota's Pride green lentils, 16 oz",
+   "src": "https://www.aldi.us/product/dakota-s-pride-green-lentils-16-oz-0000000000001170",
+   "conf": "medium"
+  },
+  "black_beans": {
+   "p": 0.95,
+   "pk": 1,
+   "desc": "Aldi black beans, 15 oz can",
+   "src": "https://www.aldi.us/store/aldi/products/128146090-aldi-black-beans-15-oz",
+   "conf": "medium"
+  },
+  "chickpeas": {
+   "p": 0.95,
+   "pk": 1,
+   "desc": "Aldi garbanzo beans, 15.5 oz can",
+   "src": "https://www.aldi.us/store/aldi/products/128145981-aldi-garbanzo-beans-155-oz",
+   "conf": "medium"
+  },
+  "tofu": {
+   "p": 1.45,
+   "pk": 14,
+   "desc": "Earth Grown organic extra firm tofu, 14 oz",
+   "src": "https://www.aldi.us/product/earth-grown-organic-extra-firm-tofu-14-oz-0000000000003157",
+   "conf": "medium"
+  },
+  "marinara": {
+   "p": 2.45,
+   "pk": 24,
+   "desc": "Priano marinara, 24 oz (listed as markdown from $3.29)",
+   "src": "https://www.aldi.us/store/aldi/products/21022328-priano-marinara-sauce-24-oz",
+   "conf": "low"
+  },
+  "diced_tomatoes": {
+   "p": 0.95,
+   "pk": 1,
+   "desc": "Happy Harvest diced tomatoes, 14.5 oz can",
+   "src": "https://www.aldi.us/store/aldi/products/20752467-happy-harvest-diced-tomatoes-14-5-oz",
+   "conf": "medium"
+  },
+  "tomato_soup": {
+   "p": 1.19,
+   "pk": 1,
+   "desc": "Campbell's condensed tomato soup, 10.75 oz (another page $1.69)",
+   "src": "https://www.aldi.us/product/campbell-s-condensed-tomato-soup-10-75-oz-can-0000000000012646",
+   "conf": "low"
+  },
+  "broth": {
+   "p": 1.09,
+   "pk": 4,
+   "desc": "Chef's Cupboard chicken broth, 32 oz",
+   "src": "https://www.aldi.us/store/aldi/products/18647945-chef-s-cupboard-chicken-broth-32-fl-oz",
+   "conf": "medium"
+  },
+  "coconut_milk": {
+   "p": 1.65,
+   "pk": 1,
+   "desc": "Aldi unsweetened coconut milk, 13.66 fl oz can",
+   "src": "https://www.aldi.us/product/aldi-unsweetened-coconut-milk-13-66-fl-oz-0000000000071997",
+   "conf": "low"
+  },
+  "salsa": {
+   "p": 2.75,
+   "pk": 16,
+   "desc": "Casa Mamita restaurant style salsa mild, 16 oz",
+   "src": "https://www.aldi.us/store/aldi/products/21298147-casa-mamita-restaurant-style-salsa-16-oz",
+   "conf": "medium"
+  },
+  "bbq_sauce": {
+   "p": 1.89,
+   "pk": 18,
+   "desc": "Burman's original BBQ sauce, 18 oz",
+   "src": "https://www.aldi.us/store/aldi/products/20989939-burman-s-original-barbecue-sauce-18-oz",
+   "conf": "medium"
+  },
+  "teriyaki": {
+   "p": 2.55,
+   "pk": 14.5,
+   "desc": "Burman's teriyaki stir fry sauce, 14.5 oz (older listing)",
+   "src": "https://www.aldi.us/store/aldi/products/20041605-fusia-teriyaki-sauce-14-5-oz",
+   "conf": "low"
+  },
+  "pesto": {
+   "p": 2.75,
+   "pk": 6.7,
+   "desc": "Priano Genovese pesto, 6.7 oz",
+   "src": "https://www.aldi.us/product/priano-genovese-pesto-sauce-6-7-oz-0000000000001883",
+   "conf": "medium"
+  },
+  "hummus": {
+   "p": 2.85,
+   "pk": 10,
+   "desc": "Park Street Deli classic hummus, 10 oz",
+   "src": "https://www.aldi.us/store/aldi/products/21991059-park-street-deli-classic-hummus-10-oz",
+   "conf": "medium"
+  },
+  "caesar": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "ranch": {
+   "p": 2.19,
+   "pk": 16,
+   "desc": "Tuscan Garden ranch dressing, 16 oz",
+   "src": "https://www.aldi.us/store/aldi/products/20969508-tuscan-garden-ranch-dressing-16-oz",
+   "conf": "medium"
+  },
+  "buffalo": {
+   "p": 2.35,
+   "pk": 12,
+   "desc": "Frank's not confirmed; Aldi equivalent Burman's medium buffalo wing sauce, 12 fl oz",
+   "src": "https://www.aldi.us/product/burman-s-medium-buffalo-wing-sauce-12-fl-oz-0000000000066489",
+   "conf": "medium"
+  },
+  "mayo_light": {
+   "p": 3.15,
+   "pk": 60,
+   "desc": "Burman's light mayonnaise, 30 fl oz (~60 tbsp)",
+   "src": "https://www.aldi.us/store/aldi/products/20208894-burman-s-light-mayonnaise-30-fl-oz",
+   "conf": "medium"
+  },
+  "granola": {
+   "p": 3.15,
+   "pk": 4.8,
+   "desc": "Millville oats, almonds & honey granola, 14 oz (~4.8 cups est.)",
+   "src": "https://www.aldi.us/store/aldi/products/20224770-millville-oats-honey-almonds-whole-grain-granola-14-oz",
+   "conf": "low"
+  },
+  "peanut_butter": {
+   "p": 1.75,
+   "pk": 31.5,
+   "desc": "Peanut Delight creamy peanut butter, 18 oz (~31.5 tbsp)",
+   "src": "https://www.aldi.us/en/products/pantry-essentials/spreads-condiments-dressing/detail/ps/p/peanut-delight-creamy-peanut-butter/",
+   "conf": "medium"
+  },
+  "honey": {
+   "p": 4.99,
+   "pk": 24,
+   "desc": "Berryhill whipped honey 12 oz (closest priced; plain clover honey price not found)",
+   "src": "https://www.aldi.us/store/aldi/products/109171645-berryhill-whipped-honey-12-oz",
+   "conf": "low"
+  },
+  "breadcrumbs": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "taco_seasoning": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "whey": {
+   "p": 19.79,
+   "pk": 22.5,
+   "desc": "Elevation gluten free vanilla whey protein blend, 24 oz (~22.5 scoops)",
+   "src": "https://www.aldi.us/store/aldi/products/133421074-elevation-protein-powder-vanilla-2-lb",
+   "conf": "low"
+  },
+  "jerky": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "string_cheese": {
+   "p": null,
+   "pk": null,
+   "desc": "only a ~6-yr-old Happy Farms 12 ct listing found",
+   "src": null,
+   "conf": null
+  },
+  "olive_oil": {
+   "p": 6.25,
+   "pk": 33.8,
+   "desc": "Carlini pure olive oil (not EVOO), 16.9 fl oz (~33.8 tbsp)",
+   "src": "https://www.aldi.us/store/aldi/products/20094138-carlini-pure-olive-oil-16-9-fl-oz",
+   "conf": "low"
+  }
+ }
+}

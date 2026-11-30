@@ -29,7 +29,7 @@ None of these four stores offers a public API for carts or live local prices. He
 Paste an Anthropic API key in Setup to have Claude write fresh recipes each week (using catalog ingredients so they are priced like everything else) and to import pasted recipes with nutrition. The key is stored only in this browser.
 
 ## Real Salisbury prices
-- `prices.js` holds verified shelf prices for Walmart #1890 (2702 N Salisbury Blvd), Sam's Club #6383 (2700 N Salisbury Blvd), Food Lion #1211 (1216 Nanticoke Rd) and Grocery Outlet (2653 N Salisbury Blvd). Raw research with sources lives in `tools/research-<date>/`.
+- `prices.js` holds verified shelf prices for Walmart #1890 (2702 N Salisbury Blvd), Sam's Club #6383 (2700 N Salisbury Blvd), Food Lion #1211 (1216 Nanticoke Rd), Grocery Outlet (2653 N Salisbury Blvd) and Aldi (30248 Dagsboro Rd). Raw research with sources lives in `tools/research-<date>/`.
 - `node tools/build_prices.js <research dir>` rebuilds it. It drops low-confidence entries and any price wildly off the catalog baseline.
 - The engine prefers: your entered price > verified price > estimate. Estimates for other stores are recalibrated from verified prices, shrunk toward defaults when few exist. Guessed prices at non-Walmart stores carry a 6% doubt penalty when picking stores.
 - A weekly refresh writes a newer copy to the page database at `market/live` (owner-only write); the page uses whichever copy is newer.

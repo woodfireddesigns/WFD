@@ -871,7 +871,9 @@ function render() {
     <div class="tabbar"><nav>${tabs.map(([id, l, ic]) => `<button class="${st.tab === id ? 'on' : ''}" data-a="tab" data-v="${id}">${ic}${id === 'list' && listCount ? `<span class="count">${listCount}</span>` : ''}${l}</button>`).join('')}</nav></div>
     ${sheet}
     ${ui.toast ? `<div class="toast">${esc(ui.toast)}</div>` : ''}
-    ${ui.loading ? `<div class="loading"><div><div class="spinner"></div><h2>${esc(ui.loading)}</h2><p class="muted small">Usually 30 to 90 seconds.</p></div></div>` : ''}`;
+    ${ui.loading ? `<div class="loading"><div><div class="spinner"></div><h2>${esc(ui.loading)}</h2>
+      <p class="muted small" id="loadSub">${esc(ui.loadingSub || 'Usually under a minute.')}</p>
+      ${ui.aiCtl ? '<button class="btn ghost sm" style="margin-top:14px" data-a="cancelAI">Cancel</button>' : ''}</div></div>` : ''}`;
   window.scrollTo(0, scrollY);
   const ns = document.querySelector('.sheet');
   if (ns && sheetEl) ns.scrollTop = sheetScroll;
@@ -908,11 +910,25 @@ const actions = {
     toast(el.dataset.keep ? 'New week built. Locked meals kept.' : 'Your week is ready.');
   },
   aiGenerate: async () => {
+    if (ui.aiCtl) return; // already running
     const p = st.profile;
+    const nDays = p.days || 7;
+    // Batch prep needs 2 mains + 1 breakfast per session; nightly needs a dinner most nights.
+    const sessions = p.prepMode === 'batch' ? prepSessions(nDays, p).length : 0;
+    const counts = sessions
+      ? { d: Math.min(9, sessions * 2 + 2), b: p.breakfast ? Math.min(3, sessions + 1) : 0, l: 0 }
+      : { d: Math.min(9, Math.ceil(nDays * 0.8) + 1), b: p.breakfast ? 3 : 0, l: p.lunch === 'plan' ? 3 : 0 };
+    const ctl = new AbortController();
+    ui.aiCtl = ctl;
     ui.loading = 'Claude is writing your recipes';
+    ui.loadingSub = 'Starting...';
     render();
     try {
-      const recipes = await aiGenerateRecipes(st, { d: Math.min(9, (p.days || 7) + 2), b: p.breakfast ? 3 : 0, l: p.lunch === 'plan' ? 3 : p.lunch === 'leftovers' ? 1 : 0 });
+      const recipes = await aiGenerateRecipes(st, counts, ({ done, total }) => {
+        ui.loadingSub = done ? `Writing recipe ${Math.min(done + 1, total)} of ${total}` : `0 of ${total} written`;
+        const el = document.getElementById('loadSub');
+        if (el) el.textContent = ui.loadingSub; else render();
+      }, ctl.signal);
       // Keep favorited AI recipes, replace the rest.
       st.custom = st.custom.filter((r) => !r.ai || st.favorites.includes(r.id)).concat(recipes);
       // Prefer the new AI recipes this week.
@@ -922,13 +938,16 @@ const actions = {
       st.favorites = fav;
       st.tab = 'plan';
       save();
-      toast(`${recipes.length} new recipes written for your family.`);
+      toast(recipes.cancelled ? `Stopped. Kept the ${recipes.length} recipes that finished.` : `${recipes.length} new recipes written for your family${recipes.partial ? ' (one request failed; kept the rest)' : ''}.`);
     } catch (e) {
-      toast('AI error: ' + (e.message || e).toString().slice(0, 140));
+      const msg = String((e && e.message) || e);
+      toast(msg === 'Cancelled.' ? 'Cancelled. Your week is unchanged.' : 'AI error: ' + msg.slice(0, 140));
     }
+    ui.aiCtl = null;
     ui.loading = null;
     render();
   },
+  cancelAI: () => { if (ui.aiCtl) ui.aiCtl.abort('cancel'); },
   open: (el) => { ui.sheet = { type: 'recipe', id: el.dataset.id, day: el.dataset.day != null ? Number(el.dataset.day) : null, slot: el.dataset.slot || null }; render(); },
   close: () => { ui.sheet = null; render(); },
   lock: (el) => { const L = (st.plan.locked = st.plan.locked || {}); L[el.dataset.k] = !L[el.dataset.k]; save(); render(); },
@@ -965,15 +984,19 @@ const actions = {
     const meal = ui.sheet.meal || 'd';
     let r;
     if (ui.ai === 'sample' || st.profile.apiKey) {
+      const ctl = new AbortController();
+      ui.aiCtl = ctl;
       ui.loading = 'Reading your recipe';
+      ui.loadingSub = 'Matching ingredients to your stores';
       render();
       try {
-        r = await aiParseRecipe(st, text);
+        r = await aiParseRecipe(st, text, ctl.signal);
         r.m = meal;
         r.ai = false;
       } catch (e) {
         toast('AI error, using basic matching: ' + String(e.message || e).slice(0, 80));
       }
+      ui.aiCtl = null;
       ui.loading = null;
     }
     if (!r) {

@@ -10,6 +10,7 @@ const DEFAULT_STATE = {
     breakfast: true,
     lunch: 'leftovers',
     days: 7,
+    shopEvery: 7,
     startDay: 0,
     maxTime: 45,
     stores: { walmart: true, samsclub: true, foodlion: true, groceryoutlet: true },
@@ -44,7 +45,7 @@ function load() {
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
 let st = load();
-const ui = { sheet: null, toast: null, loading: null, q: '', meal: 'all', rgoal: null, favOnly: false, ai: null };
+const ui = { sheet: null, toast: null, loading: null, q: '', meal: 'all', rgoal: null, favOnly: false, ai: null, trip: 0 };
 const IN_CLAUDE = !!(window.claude && window.claude.use);
 
 /* ---------- persistence + household sync ----------
@@ -253,7 +254,13 @@ function pctColor(pct, kind) {
 
 function currentCart() {
   if (!st.plan) return null;
-  return bestCart(needsFor(st.plan, st), st);
+  const tc = tripCarts(st.plan, st);
+  return { items: [].concat(...tc.trips.map((t) => t.items)), total: tc.total, trips: tc.trips, stores: tc.full.stores, full: tc.full };
+}
+function tripLabel(t, i) {
+  const a = dayDate(t.start), b = dayDate(t.end - 1);
+  const wd = (d) => d.toLocaleDateString(undefined, { weekday: 'short' });
+  return { title: `Trip ${i + 1}`, when: `${wd(a)} ${fmtShort(a)}`, covers: t.end - t.start > 1 ? `${wd(a)} to ${wd(b)}` : wd(a) };
 }
 
 /* ---------- views ---------- */
@@ -276,7 +283,7 @@ function viewSetup() {
     <div class="eyebrow">Weekly grocery budget</div>
     <div class="money"><span>$</span><input class="field" type="number" inputmode="numeric" min="20" step="5" value="${p.budget}" data-f="budget"></div>
     <input type="range" min="50" max="500" step="5" value="${p.budget}" data-f="budget">
-    <div class="small muted">About ${money(p.budget / Math.max(1, (p.days || 7) * F * ((p.breakfast ? 1 : 0) + (p.lunch !== 'none' ? 1 : 0) + 1)))} per adult portion</div>
+    <div class="small muted">About ${money(p.budget / Math.max(1, 7 * F * ((p.breakfast ? 1 : 0) + (p.lunch !== 'none' ? 1 : 0) + 1)))} per adult portion</div>
   </div>
 
   <div class="card section">
@@ -299,8 +306,18 @@ function viewSetup() {
     <h3 style="margin-top:8px">Lunch</h3>
     ${seg('lunch', [['none', 'Skip'], ['leftovers', 'Leftovers'], ['plan', 'Plan lunches']])}
     <div class="small muted" style="margin:6px 0 14px">Leftovers makes dinner bigger so tomorrow's lunch is covered.</div>
-    <h3>Days</h3>
-    ${seg('days', [[5, '5'], [6, '6'], [7, '7']], true)}
+    <h3>Plan length</h3>
+    ${seg('days', [[3, '3'], [4, '4'], [5, '5'], [7, '7'], [10, '10'], [14, '14']], true)}
+    <div class="small muted" style="margin:6px 0 14px">Days of meals per plan. Your budget is weekly, so a ${p.days || 7}-day plan targets ${money0(planBudget(p))}.</div>
+    <h3>Grocery trips</h3>
+    ${(() => {
+      const n = p.days || 7;
+      const opts = [[2, 'Every 2 days'], [3, 'Every 3'], [4, 'Every 4'], [7, 'Weekly'], [10, 'Every 10']].filter(([v]) => v < n);
+      opts.push([n, n === 7 ? 'Once a week' : 'One big trip']);
+      const cur = Math.min(p.shopEvery || n, n);
+      return `<div class="chips">${opts.map(([v, l]) => `<button class="chip sm ${cur === v ? 'on' : ''}" data-a="set" data-k="shopEvery" data-v="${v}" data-num="1">${l}</button>`).join('')}</div>
+      <div class="small muted" style="margin-top:6px">${Math.ceil(n / cur)} trip${Math.ceil(n / cur) > 1 ? 's' : ''} per plan. ${cur < n ? 'Pantry items come on trip 1; fresh food is bought right before you cook it.' : 'Everything in one run.'}</div>`;
+    })()}
     <h3 style="margin-top:14px">Week starts</h3>
     ${seg('startDay', DAY_NAMES.map((d, i) => [i, d]), true)}
     <h3 style="margin-top:14px">Weeknight cook time</h3>
@@ -368,8 +385,9 @@ function viewPlan() {
   }
   const p = st.profile;
   const cart = currentCart();
-  const pct = Math.min(100, (cart.total / p.budget) * 100);
-  const over = cart.total > p.budget;
+  const budget = planBudget(p, st.plan.days.length);
+  const pct = Math.min(100, (cart.total / budget) * 100);
+  const over = cart.total > budget;
   const n = st.plan.days.map((d) => dayNutrition(st.plan, d, st));
   const avg = [0, 1, 2, 3].map((k) => Math.round(n.reduce((s, x) => s + x[k], 0) / n.length));
   const byStore = {};
@@ -381,12 +399,13 @@ function viewPlan() {
   </div><button class="btn ghost sm" data-a="generate" data-keep="1">${ICON.swap}New week</button></div>
 
   <div class="card summary">
-    <div class="eyebrow">Week of ${fmtDate(dayDate(0))}</div>
+    <div class="eyebrow">${st.plan.days.length === 7 ? 'Week' : st.plan.days.length + ' days'} from ${fmtDate(dayDate(0))}</div>
     <div class="row between" style="align-items:flex-end">
       <h1 class="num">${money0(cart.total)}</h1>
-      <div class="small ${over ? '' : 'muted'}" style="${over ? 'color:var(--danger);font-weight:600' : ''};padding-bottom:8px">${over ? money0(cart.total - p.budget) + ' over' : money0(p.budget - cart.total) + ' under'} your ${money0(p.budget)} budget</div>
+      <div class="small ${over ? '' : 'muted'}" style="${over ? 'color:var(--danger);font-weight:600' : ''};padding-bottom:8px">${over ? money0(cart.total - budget) + ' over' : money0(budget - cart.total) + ' under'} your ${money0(budget)} budget${st.plan.days.length !== 7 ? ` for ${st.plan.days.length} days` : ''}</div>
     </div>
     <div class="meter ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>
+    ${cart.trips.length > 1 ? `<div class="small muted" style="margin-bottom:8px">${cart.trips.map((t, i) => { const L = tripLabel(t, i); return `${L.title} ${L.when}: <b class="num" style="color:var(--ink)">${money0(t.total)}</b>`; }).join(' · ')}</div>` : ''}
     <div class="chips">${Object.entries(byStore).map(([s, v]) => `<span class="chip sm" style="cursor:default"><span class="dot" style="display:inline-block;margin-right:6px;background:${STORES[s] ? STORES[s].color : '#999'}"></span>${STORES[s] ? STORES[s].name : 'Not found'} ${money0(v)}</span>`).join('')}</div>
     <div class="stats">
       <div class="stat"><b class="num">${avg[0].toLocaleString()}</b><span>cal / day</span></div>
@@ -404,7 +423,7 @@ function viewPlan() {
       return `<div class="divider"></div>
       <div class="row between small"><span class="muted">Priced from real Salisbury prices</span><b class="num">${pct}%</b></div>
       <div class="meter" style="height:5px;margin:6px 0 12px"><i style="width:${pct}%;background:var(--ink-2)"></i></div>
-      <div class="row between"><div><div class="small muted">Spent this week</div><b class="num" style="font-family:var(--serif);font-size:20px">${money(spent)}</b>${spent ? ` <span class="small ${spent > p.budget ? '' : 'muted'}" style="${spent > p.budget ? 'color:var(--danger)' : ''}">${spent > p.budget ? money0(spent - p.budget) + ' over budget' : money0(p.budget - spent) + ' left'}</span>` : ''}</div>
+      <div class="row between"><div><div class="small muted">Spent this ${st.plan.days.length === 7 ? 'week' : 'plan'}</div><b class="num" style="font-family:var(--serif);font-size:20px">${money(spent)}</b>${spent ? ` <span class="small ${spent > budget ? '' : 'muted'}" style="${spent > budget ? 'color:var(--danger)' : ''}">${spent > budget ? money0(spent - budget) + ' over budget' : money0(budget - spent) + ' left'}</span>` : ''}</div>
       <button class="btn ghost sm" data-a="receipt">${ICON.plus}Log receipt</button></div>`;
     })()}
     ${over ? `<div class="notice" style="margin:12px 0 0">Over budget. Tap <b>New week</b> to reshuffle, lock the meals you like first, add Sam's Club, or raise the max stores.</div>` : ''}
@@ -581,11 +600,12 @@ function viewRecipes() {
 
 function itemRow(x) {
   const it = CATALOG[x.id];
-  const done = !!st.checked[x.id];
+  const key = x.key || x.id;
+  const done = !!st.checked[key];
   const s = x.store ? STORES[x.store] : null;
   const href = s ? s.search(it.term) : STORES.walmart.search(it.term);
   return `<div class="item ${done ? 'done' : ''}">
-    <button class="check ${done ? 'on' : ''}" data-a="check" data-id="${x.id}" aria-label="check">${ICON.check}</button>
+    <button class="check ${done ? 'on' : ''}" data-a="check" data-id="${key}" aria-label="check">${ICON.check}</button>
     <div class="grow">
       <div class="name">${esc(it.name)}</div>
       <div class="sub">Need ${fmtQty(x.qty, it.unit)} · buy ${x.packs} × ${fmtQty(x.pk, it.unit)}</div>
@@ -607,8 +627,10 @@ function itemRow(x) {
 function viewList() {
   if (!st.plan) return viewPlan();
   const cart = currentCart();
-  const items = cart.items;
-  const doneN = items.filter((x) => st.checked[x.id]).length;
+  const ti = Math.min(ui.trip, cart.trips.length - 1);
+  const trip = cart.trips[ti];
+  const items = trip.items;
+  const doneN = items.filter((x) => st.checked[x.key]).length;
   const neededPantry = Object.keys(needsFor(st.plan, st)).filter((id) => inPantry(id, st));
   let body = '';
 
@@ -640,7 +662,10 @@ function viewList() {
 
   return `
   <div class="top"><div class="grow"><div class="brand">${ICON.flame}Hearth</div><h1>Grocery list</h1>
-    <div class="muted">${items.length} items · ${doneN} in the cart · <b class="num" style="color:var(--ink)">${money(cart.total)}</b></div></div></div>
+    <div class="muted">${items.length} items · ${doneN} in the cart · <b class="num" style="color:var(--ink)">${money(trip.total)}</b></div></div></div>
+  ${cart.trips.length > 1 ? `<div class="trips">${cart.trips.map((t, i) => { const L = tripLabel(t, i); const left = t.items.filter((x) => !st.checked[x.key]).length;
+    return `<button class="trip ${i === ti ? 'on' : ''}" data-a="trip" data-v="${i}"><b>${L.title}</b><span>${L.when}</span><span class="num">${money0(t.total)}${left ? '' : ' · done'}</span></button>`; }).join('')}</div>
+  <div class="small muted" style="margin:-4px 0 12px">Covers meals ${tripLabel(trip, ti).covers}.${ti === 0 ? ' Includes all pantry and frozen items for the plan.' : ' Fresh food only.'}</div>` : ''}
   <div class="seg" style="margin-bottom:12px">
     <button class="${st.listGroup === 'store' ? 'on' : ''}" data-a="group" data-v="store">By store</button>
     <button class="${st.listGroup === 'aisle' ? 'on' : ''}" data-a="group" data-v="aisle">By aisle</button>
@@ -668,7 +693,7 @@ function sheetRecipe(sh) {
   const portions = mult * 4;
   const fav = st.favorites.includes(r.id);
   const inPlan = sh.day != null;
-  const cartItems = st.plan ? Object.fromEntries(currentCart().items.map((x) => [x.id, x])) : {};
+  const cartItems = st.plan ? Object.fromEntries(currentCart().full.items.map((x) => [x.id, x])) : {};
   return `
     <div class="eyebrow">${MEAL_NAME[r.m]} · ${r.t >= 120 ? 'Slow cooker, ' + Math.round(r.t / 60) + ' hr' : r.t + ' min'}</div>
     <div class="row" style="align-items:flex-start"><h1 class="grow">${esc(r.n)}</h1>
@@ -698,7 +723,7 @@ function sheetRecipe(sh) {
 
 function sheetSwap(sh) {
   const alts = alternativesFor(st, sh.day, sh.slot);
-  const now = currentCart().total;
+  const now = bestCart(needsFor(st.plan, st), st).total;
   return `<div class="eyebrow">Swap ${sh.slot} · ${dayDate(sh.day).toLocaleDateString(undefined, { weekday: 'long' })}</div>
     <h1>Pick a replacement</h1><p class="small muted" style="margin:0 0 6px">Best fits for your goals first. The price shows how this week's total changes.</p>
     ${alts.map((a) => {
@@ -760,7 +785,7 @@ function sheetImport() {
 /* ---------- render ---------- */
 function render() {
   const view = { setup: viewSetup, plan: viewPlan, recipes: viewRecipes, list: viewList, macros: viewMacros }[st.tab] || viewSetup;
-  const listCount = st.plan ? currentCart().items.filter((x) => !st.checked[x.id]).length : 0;
+  const listCount = st.plan ? (() => { const c = currentCart(); const t = c.trips[Math.min(ui.trip, c.trips.length - 1)]; return t.items.filter((x) => !st.checked[x.key]).length; })() : 0;
   const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['macros', 'Macros', ICON.target], ['setup', 'Setup', ICON.sliders]];
   let sheet = '';
   if (ui.sheet) {
@@ -805,6 +830,7 @@ const actions = {
   avoid: (el) => { const a = st.profile.avoid, v = el.dataset.v; st.profile.avoid = a.includes(v) ? a.filter((x) => x !== v) : [...a, v]; save(); render(); },
   store: (el) => { st.profile.stores[el.dataset.v] = !st.profile.stores[el.dataset.v]; save(); render(); },
   generate: (el) => {
+    ui.trip = 0;
     if (!Object.values(st.profile.household).some((n) => n > 0)) return toast('Add at least one person first.');
     rebuild(!!el.dataset.keep);
     st.tab = 'plan';
@@ -906,6 +932,7 @@ const actions = {
     saveLocal(); render(); pushCheck(id, val);
   },
   uncheck: () => { st.checked = {}; saveLocal(); render(); resetChecks(); },
+  trip: (el) => { ui.trip = Number(el.dataset.v); render(); window.scrollTo(0, 0); },
   group: (el) => { st.listGroup = el.dataset.v; save(); render(); },
   have: (el) => { st.pantry[el.dataset.id] = true; save(); render(); toast(`${CATALOG[el.dataset.id].name} marked as on hand.`); },
   need: (el) => { st.pantry[el.dataset.id] = false; save(); render(); },
@@ -959,13 +986,13 @@ const actions = {
     if (!(total > 0)) return toast('Enter the receipt total.');
     const k = weekKey();
     const wk = st.weeks[k] = st.weeks[k] || { receipts: [] };
-    wk.est = currentCart().total; wk.budget = st.profile.budget;
+    wk.est = currentCart().total; wk.budget = planBudget(st.profile, st.plan.days.length);
     wk.receipts.push({ store: ui.sheet.store, total: Math.round(total * 100) / 100, at: Date.now() });
     // keep the last 26 weeks
     const keys = Object.keys(st.weeks).sort(); while (keys.length > 26) delete st.weeks[keys.shift()];
     ui.sheet = null; save(); render();
     const spent = wk.receipts.reduce((t, r) => t + r.total, 0);
-    toast(spent > st.profile.budget ? `Logged. ${money0(spent - st.profile.budget)} over budget this week.` : `Logged. ${money0(st.profile.budget - spent)} left this week.`);
+    toast(spent > wk.budget ? `Logged. ${money0(spent - wk.budget)} over budget.` : `Logged. ${money0(wk.budget - spent)} left.`);
   },
   delReceipt: (el) => { const wk = st.weeks[weekKey()]; wk.receipts.splice(Number(el.dataset.i), 1); save(); render(); },
   clearPrice: () => {
@@ -986,18 +1013,21 @@ const actions = {
 
 function listText() {
   const cart = currentCart();
-  const groups = {};
-  cart.items.forEach((x) => (groups[x.store || 'none'] = groups[x.store || 'none'] || []).push(x));
-  let out = `Grocery list, week of ${fmtDate(dayDate(0))} (est. ${money(cart.total)})\n`;
-  for (const s of [...STORE_IDS, 'none']) {
-    if (!groups[s]) continue;
-    const sub = groups[s].reduce((t, x) => t + x.cost, 0);
-    out += `\n${(STORES[s] ? STORES[s].name : 'Other').toUpperCase()} (${money(sub)})\n`;
-    for (const x of groups[s]) {
-      const it = CATALOG[x.id];
-      out += `${st.checked[x.id] ? '☑' : '☐'} ${it.name}: ${x.packs} × ${fmtQty(x.pk, it.unit)}\n`;
+  let out = `Grocery list, ${fmtDate(dayDate(0))} (est. ${money(cart.total)})\n`;
+  cart.trips.forEach((t, i) => {
+    if (cart.trips.length > 1) { const L = tripLabel(t, i); out += `\n=== ${L.title.toUpperCase()}, ${L.when} (${money(t.total)}) ===\n`; }
+    const groups = {};
+    t.items.forEach((x) => (groups[x.store || 'none'] = groups[x.store || 'none'] || []).push(x));
+    for (const s of [...STORE_IDS, 'none']) {
+      if (!groups[s]) continue;
+      const sub = groups[s].reduce((a, x) => a + x.cost, 0);
+      out += `\n${(STORES[s] ? STORES[s].name : 'Other').toUpperCase()} (${money(sub)})\n`;
+      for (const x of groups[s]) {
+        const it = CATALOG[x.id];
+        out += `${st.checked[x.key] ? '☑' : '☐'} ${it.name}: ${x.packs} × ${fmtQty(x.pk, it.unit)}\n`;
+      }
     }
-  }
+  });
   return out;
 }
 

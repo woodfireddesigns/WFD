@@ -187,3 +187,10 @@ input[type=range] { width: 100%; accent-color: var(--ember); }
 .src.ver { background: #E3ECF4; color: #2F5F86; }
 .src.est { background: var(--line-2); color: var(--muted); }
 .tabbar nav { grid-template-columns: repeat(5, 1fr); }
+
+/* shopping trips */
+.trips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
+.trip { flex: 1 0 auto; min-width: 92px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 12px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); text-align: left; font-size: 12.5px; color: var(--muted); }
+.trip b { font-size: 14px; color: var(--ink); }
+.trip.on { background: var(--ink); border-color: var(--ink); color: var(--line); }
+.trip.on b { color: var(--paper); }

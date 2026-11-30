@@ -58,7 +58,7 @@ function profileForPrompt(st) {
   const fam = AGE_GROUPS.filter((g) => p.household[g.id]).map((g) => `${p.household[g.id]} x ${g.label} (${g.sub})`).join(', ');
   return [
     `Household: ${fam}. That is about ${portionFactor(p).toFixed(1)} adult-sized portions per meal.`,
-    `Weekly grocery budget: $${p.budget}.`,
+    `Weekly grocery budget: $${p.budget}. This plan covers ${p.days || 7} days, so about $${Math.round(planBudget(p))} total.`,
     `Health goals: ${p.goals.map((g) => GOALS.find((x) => x.id === g).label).join(', ') || 'none'}.`,
     `Must avoid: ${p.avoid.join(', ') || 'nothing'}.`,
     `Weeknight cook time limit: ${p.maxTime ? p.maxTime + ' minutes (slow cooker meals are fine)' : 'none'}.`,

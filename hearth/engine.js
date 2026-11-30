@@ -174,7 +174,8 @@ function priceAt(id, store, st) {
   return { p: round2(base * STORE_MULT[store][it.aisle]), pk: it.pk, src: 'est' };
 }
 
-function needsFor(plan, st) {
+// range: optional [startDay, endDay) to count only meals cooked on those days (one shopping trip).
+function needsFor(plan, st, range) {
   const F = portionFactor(st.profile);
   const needs = {}; // id -> {qty, recipes:Set}
   const add = (rid, mult) => {
@@ -186,7 +187,8 @@ function needsFor(plan, st) {
       needs[id].recipes.add(r.n);
     }
   };
-  for (const d of plan.days) {
+  const [from, to] = range || [0, plan.days.length];
+  for (const d of plan.days.slice(from, to)) {
     if (d.breakfast) add(d.breakfast, F / 4);
     if (d.lunch && !d.lunch.startsWith('lo:')) add(d.lunch, F / 4);
     if (d.dinner) add(d.dinner, dinnerMult(plan, d, st));
@@ -198,7 +200,7 @@ function needsFor(plan, st) {
       if (!b || !b.cat || !CATALOG[b.cat[0]]) continue;
       const [id, q] = b.cat;
       if (!needs[id]) needs[id] = { qty: 0, recipes: new Set() };
-      needs[id].qty += q * plan.days.length;
+      needs[id].qty += q * (to - from);
       needs[id].recipes.add(`${person.name}'s snacks`);
     }
   }
@@ -284,6 +286,52 @@ function bestCart(needs, st) {
     if (!best || score < best._score) best = Object.assign(c, { _score: score });
   }
   return best;
+}
+
+/* ---------- shopping trips ---------- */
+const PERISHABLE = new Set(['produce', 'meat', 'seafood', 'dairy', 'bakery']);
+function planBudget(profile, nDays) { return profile.budget * (nDays || profile.days || 7) / 7; }
+function tripsFor(plan, st) {
+  const n = plan.days.length;
+  const every = Math.max(1, Math.min(st.profile.shopEvery || n, n));
+  const trips = [];
+  for (let s = 0; s < n; s += every) trips.push({ start: s, end: Math.min(n, s + every) });
+  // A stub trip at the end (shorter than half the interval) folds into the one before it.
+  const last = trips[trips.length - 1];
+  if (trips.length > 1 && last.end - last.start < every / 2) { trips.pop(); trips[trips.length - 1].end = n; }
+  return trips;
+}
+/* Splits the plan's cart into trips. Store choice comes from the whole-plan optimization.
+   Shelf-stable items are all bought on trip 1. Fresh items are bought on the trip before they're
+   cooked, and any surplus from an earlier package carries forward so nothing is double-bought. */
+function tripCarts(plan, st) {
+  const full = bestCart(needsFor(plan, st), st);
+  const trips = tripsFor(plan, st);
+  if (trips.length === 1) {
+    return { trips: [{ ...trips[0], items: full.items.map((x) => ({ ...x, trip: 0, key: x.id })), total: full.total }], total: full.total, full };
+  }
+  const tripNeeds = trips.map((t) => needsFor(plan, st, [t.start, t.end]));
+  const out = trips.map((t) => ({ ...t, items: [], total: 0 }));
+  for (const x of full.items) {
+    const it = CATALOG[x.id];
+    if (!PERISHABLE.has(it.aisle)) {
+      out[0].items.push({ ...x, trip: 0, key: x.id });
+      continue;
+    }
+    let carry = 0;
+    trips.forEach((t, i) => {
+      const n = tripNeeds[i][x.id];
+      if (!n) return;
+      let need = n.qty;
+      if (carry >= need - 1e-9) { carry -= need; return; }
+      need -= carry;
+      const packs = Math.max(1, Math.ceil(need / x.pk - 1e-9));
+      carry = packs * x.pk - need;
+      out[i].items.push({ ...x, qty: n.qty, packs, cost: round2(packs * x.p), recipes: [...n.recipes], trip: i, key: i ? x.id + '@' + i : x.id });
+    });
+  }
+  out.forEach((t) => { t.total = round2(t.items.reduce((a, x) => a + x.cost, 0)); });
+  return { trips: out, total: round2(out.reduce((a, t) => a + t.total, 0)), full };
 }
 
 /* ---------- planner ---------- */
@@ -399,8 +447,9 @@ function generatePlan(st, opts = {}) {
       const id = d[slot];
       if (id && !id.startsWith('lo:')) score += recipeScore(recipeById(st, id), st) * (slot === 'dinner' ? 1 : 0.4);
     }
-    const over = Math.max(0, cart.total - p.budget);
-    const fitness = score - cart.waste * 0.5 - over * 3 - (cart.total / p.budget) * 2;
+    const budget = planBudget(p, nDays);
+    const over = Math.max(0, cart.total - budget);
+    const fitness = score - cart.waste * 0.5 - over * 3 - (cart.total / budget) * 2;
     if (!best || fitness > best.fitness) best = { plan, cart, fitness };
   }
   return best.plan;

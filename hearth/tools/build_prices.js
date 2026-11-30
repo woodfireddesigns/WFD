@@ -7,7 +7,7 @@ const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(ROO
 const CAT = c.CAT;
 const out = { asOf: null, stores: {} };
 const report = [];
-for (const store of ['walmart', 'samsclub', 'foodlion', 'groceryoutlet']) {
+for (const store of ['walmart', 'samsclub', 'foodlion', 'groceryoutlet', 'aldi']) {
   const f = path.join(SP, store + ".json");
   if (!fs.existsSync(f)) { report.push(`${store}: missing`); continue; }
   let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { report.push(`${store}: bad json`); continue; }

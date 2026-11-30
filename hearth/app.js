@@ -15,7 +15,7 @@ const DEFAULT_STATE = {
     prepEvery: 4,
     startDay: 0,
     maxTime: 45,
-    stores: { walmart: true, samsclub: true, foodlion: true, groceryoutlet: true },
+    stores: { walmart: true, samsclub: true, foodlion: true, groceryoutlet: true, aldi: true },
     maxStores: 2,
     goLimited: true,
     priceMode: 'week',
@@ -41,10 +41,14 @@ const DEFAULT_STATE = {
   listGroup: 'store',
 };
 
+function withNewStores(profile) {
+  for (const id of STORE_IDS) if (profile.stores && profile.stores[id] === undefined) profile.stores[id] = true;
+  return profile;
+}
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (raw) return { ...DEFAULT_STATE, ...raw, profile: { ...DEFAULT_STATE.profile, ...raw.profile } };
+    if (raw) return { ...DEFAULT_STATE, ...raw, profile: withNewStores({ ...DEFAULT_STATE.profile, ...raw.profile }) };
   } catch (e) { /* fresh start */ }
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
@@ -110,7 +114,7 @@ function applyRemote(json) {
     const remote = JSON.parse(json);
     const keep = { tab: st.tab, listGroup: st.listGroup, checked: st.checked, apiKey: st.profile.apiKey, macroPerson: st.macroPerson, inventory: st.inventory, otherPantry: st.otherPantry };
     st = { ...DEFAULT_STATE, ...remote, tab: keep.tab, listGroup: keep.listGroup, checked: keep.checked, macroPerson: keep.macroPerson, inventory: keep.inventory, otherPantry: keep.otherPantry,
-      profile: { ...DEFAULT_STATE.profile, ...remote.profile, apiKey: keep.apiKey } };
+      profile: withNewStores({ ...DEFAULT_STATE.profile, ...remote.profile, apiKey: keep.apiKey }) };
     sync.lastSent = json;
     saveLocal();
     safeRender();
@@ -366,7 +370,7 @@ function viewSetup() {
       <input class="field" style="width:96px;padding:7px 10px;text-align:center" inputmode="numeric" maxlength="5" placeholder="ZIP" value="${esc(p.zip)}" data-f="zip"></div>
     ${STORE_IDS.map((s) => `<div class="store-tile"><span class="dot" style="background:${STORES[s].color}"></span>
       <div class="grow"><div style="font-weight:600">${STORES[s].name}</div>
-      <div class="small muted">${storeAddress(s) ? esc(storeAddress(s)) : s === 'samsclub' ? 'Bulk packs, best unit price' : s === 'groceryoutlet' ? 'Deep discounts, stock varies week to week' : s === 'foodlion' ? 'Quick runs, MVP deals' : 'Pickup and delivery'}</div></div>
+      <div class="small muted">${storeAddress(s) ? esc(storeAddress(s)) : s === 'samsclub' ? 'Bulk packs, best unit price' : s === 'groceryoutlet' ? 'Deep discounts, stock varies week to week' : s === 'foodlion' ? 'Quick runs, MVP deals' : s === 'aldi' ? 'Low store-brand prices, smaller selection' : 'Pickup and delivery'}</div></div>
       <button class="switch ${p.stores[s] ? 'on' : ''}" data-a="store" data-v="${s}" aria-label="${STORES[s].name}"></button></div>`).join('')}
     <h3 style="margin-top:12px">Max stores per week</h3>
     ${seg('maxStores', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], true)}

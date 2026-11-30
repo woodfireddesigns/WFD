@@ -37,6 +37,8 @@ const STORES = {
     search: (q) => `https://shop.foodlion.com/search?search_term=${enc(q)}` },
   groceryoutlet: { name: 'Grocery Outlet', color: '#8a4b7a', online: false,
     search: () => 'https://www.groceryoutlet.com/circulars' },
+  aldi: { name: 'Aldi', color: '#5b6b2f', online: true, address: '30248 Dagsboro Rd, Salisbury, MD 21801',
+    search: (q) => `https://www.aldi.us/results?q=${enc(q)}` },
 };
 const STORE_IDS = Object.keys(STORES);
 const mapsLink = (store, zip) =>
@@ -48,6 +50,7 @@ const STORE_MULT_DEFAULT = {
   foodlion:      { produce: 1.08, meat: 1.07, seafood: 1.1, dairy: 1.1, bakery: 1.08, pantry: 1.14, frozen: 1.1, spice: 1.15 },
   groceryoutlet: { produce: 0.92, meat: 0.93, seafood: 0.9, dairy: 0.84, bakery: 0.85, pantry: 0.78, frozen: 0.8, spice: 0.8 },
   samsclub:      { produce: 0.8, meat: 0.8, seafood: 0.82, dairy: 0.78, bakery: 0.8, pantry: 0.75, frozen: 0.78, spice: 0.75 },
+  aldi:          { produce: 0.9, meat: 0.95, seafood: 0.95, dairy: 0.88, bakery: 0.85, pantry: 0.86, frozen: 0.88, spice: 0.85 },
 };
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -70,7 +73,7 @@ function median(a) { const b = a.slice().sort((x, y) => x - y); const n = b.leng
 function calibrate() {
   // Walmart baseline per unit: verified price when we have it, catalog otherwise.
   const wUnit = (id) => { const m = marketItem(id, 'walmart'); return m ? m.p / m.pk : CATALOG[id].price / CATALOG[id].pk; };
-  for (const store of ['foodlion', 'groceryoutlet', 'samsclub']) {
+  for (const store of ['foodlion', 'groceryoutlet', 'samsclub', 'aldi']) {
     const byAisle = {};
     for (const id of Object.keys(CATALOG)) {
       const m = marketItem(id, store);
@@ -100,7 +103,7 @@ function setMarket(m) {
 }
 function storeAddress(store) {
   const s = MARKET.stores && MARKET.stores[store];
-  return (s && s.address) || '';
+  return (s && s.address) || (STORES[store] && STORES[store].address) || '';
 }
 
 calibrate();

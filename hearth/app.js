@@ -698,7 +698,7 @@ function sheetRecipe(sh) {
     <div class="eyebrow">${MEAL_NAME[r.m]} · ${r.t >= 120 ? 'Slow cooker, ' + Math.round(r.t / 60) + ' hr' : r.t + ' min'}</div>
     <div class="row" style="align-items:flex-start"><h1 class="grow">${esc(r.n)}</h1>
       <button class="icon-btn ${fav ? 'on' : ''}" data-a="fav" data-id="${r.id}" aria-label="favorite">${fav ? ICON.star : ICON.starO}</button></div>
-    <div style="margin:4px 0 14px">${r.tags.map((t) => { const g = GOALS.find((x) => x.id === t); return g ? `<span class="tag">${g.label}</span>` : ''; }).join('')}${r.ai ? '<span class="tag ai">AI</span>' : ''}</div>
+    <div style="margin:4px 0 14px">${r.balanced ? '<span class="tag" style="background:#E3ECF4;color:#2F5F86">Balanced plate</span>' : ''}${r.tags.map((t) => { const g = GOALS.find((x) => x.id === t); return g ? `<span class="tag">${g.label}</span>` : ''; }).join('')}${r.ai ? '<span class="tag ai">AI</span>' : ''}</div>
     ${r.mac && r.mac[0] > 0 ? `<div class="stats" style="margin-top:0">
       <div class="stat"><b>${r.mac[0]}</b><span>calories</span></div><div class="stat"><b>${r.mac[1]}g</b><span>protein</span></div>
       <div class="stat"><b>${r.mac[2]}g</b><span>carbs</span></div><div class="stat"><b>${r.mac[3]}g</b><span>fat</span></div>

@@ -19,6 +19,7 @@ const GOALS = [
   { id: 'carnivore', label: 'Mostly carnivore' },
   { id: 'veg', label: 'Vegetarian' },
   { id: 'quick', label: '30 min or less' },
+  { id: 'prep', label: 'Meal prep style' },
 ];
 
 const ALLERGENS = [
@@ -127,6 +128,11 @@ function enrich(r) {
   if (r.cv || (known && c <= 15 && !veg)) tags.add('carnivore');
   if (veg) tags.add('veg');
   if (r.t <= 30) tags.add('quick');
+  if (r.mp) tags.add('prep');
+  // Balanced plate: real protein, a real carb, and a fruit or vegetable. These keep you full.
+  const FRUITVEG = new Set(['mixed_veg', 'stir_fry_veg', 'corn', 'pineapple', 'spinach']);
+  const hasPlant = r.i.some(([id]) => CATALOG[id] && (CATALOG[id].aisle === 'produce' || FRUITVEG.has(id)) && !['garlic', 'lemon', 'lime', 'green_onion', 'cilantro'].includes(id));
+  r.balanced = !!(known && p >= (r.m === 'b' ? 22 : 28) && c >= (r.m === 'b' ? 25 : 30) && hasPlant);
   r.allergens = [...al];
   r.veg = veg;
   r.tags = [...tags];
@@ -356,6 +362,13 @@ function recipeScore(r, st) {
   if ((st.favorites || []).includes(r.id)) s += 3;
   if (p.goals.includes('lowcarb') && !r.tags.includes('lowcarb')) s -= 1.5;
   if (p.goals.includes('carnivore') && r.veg) s -= 3;
+  // Unless they eat low carb on purpose, favor balanced plates and push down meals that won't hold them.
+  const lowCarbMode = p.goals.includes('lowcarb') || p.goals.includes('carnivore');
+  if (!lowCarbMode && r.mac && r.mac[0] > 0) {
+    if (r.balanced) s += 2;
+    else if (r.m === 'b' && (r.mac[2] < 20 || r.mac[1] < 20)) s -= 2.5;
+    else if (r.m !== 'b' && r.mac[2] < 15) s -= 1;
+  }
   return Math.max(0.2, s);
 }
 

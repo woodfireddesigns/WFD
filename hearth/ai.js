@@ -74,7 +74,8 @@ Rules:
 - Macros are per adult portion and should be realistic for the quantities you list.
 - Steps are short, imperative and specific (temps, times, doneness cues).
 - Respect allergies strictly. Never include an avoided ingredient.
-- Reuse perishable ingredients across recipes to cut waste and stay on budget.`;
+- Reuse perishable ingredients across recipes to cut waste and stay on budget.
+- Default style: fun, easy, fitness meal-prep food (rice bowls, wraps, protein pasta, tortilla pizzas, burrito bowls, breakfast burritos, overnight oats). Unless the family asked for low carb or carnivore, every meal is a balanced plate: a solid protein, a real carb (rice, pasta, tortillas, potatoes, oats, bread) and a fruit or vegetable, so it keeps them full. Cottage cheese and Greek yogurt sauces are welcome.`;
 
 // Inside a claude.ai page, Claude is built in (no key). Elsewhere, fall back to the user's API key.
 let _sample;

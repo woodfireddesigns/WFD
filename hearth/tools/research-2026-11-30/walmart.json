@@ -1,0 +1,468 @@
+{
+ "store": "walmart",
+ "address": "Walmart Supercenter #1890, 2702 N Salisbury Blvd, Salisbury, MD 21801",
+ "asOf": "2026-11-30",
+ "basis": "national online",
+ "items": {
+  "chicken_breast": {
+   "p": 8.94,
+   "pk": 3,
+   "desc": "Great Value All Natural boneless skinless chicken breasts, 3 lb frozen",
+   "src": "https://www.walmart.com/ip/10414680",
+   "conf": "medium"
+  },
+  "chicken_thigh": {
+   "p": 9.87,
+   "pk": 3,
+   "desc": "Great Value All Natural boneless skinless chicken thighs, 3 lb frozen",
+   "src": "https://www.walmart.com/ip/51259017",
+   "conf": "medium"
+  },
+  "ground_beef": {
+   "p": 6.83,
+   "pk": 1,
+   "desc": "80/20 ground beef chuck, 1 lb roll",
+   "src": "https://www.walmart.com/ip/15136791",
+   "conf": "medium"
+  },
+  "ground_turkey": {
+   "p": 5.48,
+   "pk": 1,
+   "desc": "Shady Brook Farms 93/7 ground turkey, 1 lb tray",
+   "src": "https://www.walmart.com/browse/turkey/ground-turkey/976759_9569500_3765252_8846018",
+   "conf": "medium"
+  },
+  "steak": {
+   "p": 12.94,
+   "pk": 1,
+   "desc": "Top sirloin steak family pack, priced per lb (avg $12.94/lb)",
+   "src": "https://www.walmart.com/c/kp/sirloin",
+   "conf": "low"
+  },
+  "chuck_roast": {
+   "p": 8.77,
+   "pk": 1,
+   "desc": "Choice Angus chuck roast, priced per lb (avg $8.77/lb)",
+   "src": "https://www.walmart.com/ip/39944474",
+   "conf": "low"
+  },
+  "pork_chops": {
+   "p": 4.17,
+   "pk": 1,
+   "desc": "Boneless pork loin chops family pack, priced per lb (avg $4.17/lb; other listings to $5.46/lb)",
+   "src": "https://www.walmart.com/ip/20627151",
+   "conf": "low"
+  },
+  "pork_shoulder": {
+   "p": 2.18,
+   "pk": 1,
+   "desc": "Tyson bone-in pork shoulder butt roast, priced per lb (avg $2.18/lb)",
+   "src": "https://www.walmart.com/c/kp/shoulder-meat",
+   "conf": "low"
+  },
+  "bacon": {
+   "p": 4.18,
+   "pk": 16,
+   "desc": "Great Value naturally hickory smoked sliced bacon, 16 oz",
+   "src": "https://www.walmart.com/ip/10293911",
+   "conf": "medium"
+  },
+  "sausage": {
+   "p": 3.62,
+   "pk": 1,
+   "desc": "Marketside mild ground Italian sausage, 1 lb",
+   "src": "https://www.walmart.com/ip/40711369",
+   "conf": "medium"
+  },
+  "deli_turkey": {
+   "p": 5.97,
+   "pk": 16,
+   "desc": "Great Value oven roasted turkey breast lunchmeat, 16 oz tub",
+   "src": "https://www.walmart.com/ip/47394316",
+   "conf": "medium"
+  },
+  "salmon": {
+   "p": 10.94,
+   "pk": 1,
+   "desc": "Fresh skinless Atlantic salmon fillet, priced per lb (avg $10.94/lb)",
+   "src": "https://www.walmart.com/c/kp/salmon-fillets",
+   "conf": "low"
+  },
+  "tilapia": {
+   "p": 8.87,
+   "pk": 2,
+   "desc": "Great Value frozen tilapia skinless boneless fillets, 2 lb",
+   "src": "https://www.walmart.com/tp/tilapia",
+   "conf": "medium"
+  },
+  "shrimp": {
+   "p": 17.24,
+   "pk": 2,
+   "desc": "Great Value frozen raw large peeled & deveined tail-off shrimp, 2 lb (31-40/lb)",
+   "src": "https://www.walmart.com/browse/food/frozen-seafood/976759_976791_5295075_1001782",
+   "conf": "medium"
+  },
+  "tuna": {
+   "p": 0.96,
+   "pk": 1,
+   "desc": "Great Value chunk light tuna in water, 5 oz can",
+   "src": "https://www.walmart.com/ip/11965048",
+   "conf": "medium"
+  },
+  "eggs": {
+   "p": 2.47,
+   "pk": 18,
+   "desc": "Great Value large white eggs, 18 ct (snapshots $2.17-$2.92)",
+   "src": "https://www.walmart.com/ip/172844767",
+   "conf": "medium"
+  },
+  "milk": {
+   "p": 2.84,
+   "pk": 16,
+   "desc": "Great Value whole vitamin D milk, 1 gallon (tracker showed $3.42 Jun 2026)",
+   "src": "https://www.walmart.com/ip/10450114",
+   "conf": "medium"
+  },
+  "butter": {
+   "p": 3.44,
+   "pk": 32,
+   "desc": "Great Value sweet cream salted butter, 16 oz (4 sticks) (snapshots $2.98-$3.44)",
+   "src": "https://www.walmart.com/ip/26954458",
+   "conf": "medium"
+  },
+  "cheddar": {
+   "p": 1.97,
+   "pk": 8,
+   "desc": "Great Value mild cheddar finely shredded, 8 oz",
+   "src": "https://www.walmart.com/ip/10452370",
+   "conf": "medium"
+  },
+  "mozzarella": {
+   "p": 3.48,
+   "pk": 16,
+   "desc": "Great Value low-moisture part-skim mozzarella shredded, 16 oz (8 oz price not found)",
+   "src": "https://www.walmart.com/ip/10452421",
+   "conf": "medium"
+  },
+  "parmesan": {
+   "p": 2.98,
+   "pk": 8,
+   "desc": "Great Value grated parmesan, 8 oz shaker",
+   "src": "https://www.walmart.com/ip/10315402",
+   "conf": "medium"
+  },
+  "greek_yogurt": {
+   "p": 3.28,
+   "pk": 32,
+   "desc": "Great Value plain nonfat Greek yogurt, 32 oz tub",
+   "src": "https://www.walmart.com/ip/26559565",
+   "conf": "medium"
+  },
+  "cottage_cheese": {
+   "p": 2.24,
+   "pk": 16,
+   "desc": "Great Value 4% small curd cottage cheese, 16 oz",
+   "src": "https://www.walmart.com/ip/10315021",
+   "conf": "medium"
+  },
+  "sour_cream": {
+   "p": 1.84,
+   "pk": 16,
+   "desc": "Great Value original sour cream, 16 oz tub",
+   "src": "https://www.walmart.com/ip/12335111",
+   "conf": "medium"
+  },
+  "heavy_cream": {
+   "p": 2.96,
+   "pk": 2,
+   "desc": "Great Value heavy whipping cream, 16 oz carton",
+   "src": "https://www.walmart.com/ip/10450339",
+   "conf": "medium"
+  },
+  "cream_cheese": {
+   "p": 1.96,
+   "pk": 8,
+   "desc": "Great Value cream cheese brick, 8 oz (rollback $1.56 seen)",
+   "src": "https://www.walmart.com/ip/10452429",
+   "conf": "medium"
+  },
+  "onion": {
+   "p": 2.84,
+   "pk": 6,
+   "desc": "Fresh yellow onions, 3 lb bag (~6 onions, count estimated)",
+   "src": "https://www.walmart.com/ip/10447842",
+   "conf": "low"
+  },
+  "garlic": {
+   "p": 1.48,
+   "pk": 30,
+   "desc": "Fresh garlic sleeve, 3 heads (~30 cloves)",
+   "src": "https://www.walmart.com/tp/garlic",
+   "conf": "medium"
+  },
+  "potato": {
+   "p": 3.47,
+   "pk": 5,
+   "desc": "Fresh whole russet potatoes, 5 lb bag",
+   "src": "https://www.walmart.com/ip/10447837",
+   "conf": "medium"
+  },
+  "sweet_potato": {
+   "p": 3.24,
+   "pk": 3,
+   "desc": "Sweet potatoes, 3 lb bag",
+   "src": "https://www.walmart.com/ip/132720824",
+   "conf": "medium"
+  },
+  "carrot": {
+   "p": 2.08,
+   "pk": 2,
+   "desc": "Fresh whole carrots, 2 lb bag",
+   "src": "https://www.walmart.com/ip/10535757",
+   "conf": "medium"
+  },
+  "celery": {
+   "p": 1.78,
+   "pk": 1,
+   "desc": "Fresh celery stalk, each",
+   "src": "https://www.walmart.com/ip/51259411",
+   "conf": "medium"
+  },
+  "bell_pepper": {
+   "p": 2.97,
+   "pk": 3,
+   "desc": "Fresh bell peppers, 3 count bag",
+   "src": "https://www.walmart.com/ip/113270403",
+   "conf": "medium"
+  },
+  "broccoli": {
+   "p": 1.98,
+   "pk": 1,
+   "desc": "Fresh broccoli crowns, priced per lb ($1.98/lb)",
+   "src": "https://www.walmart.com/ip/51259378",
+   "conf": "medium"
+  },
+  "green_beans": {
+   "p": 2.47,
+   "pk": 0.75,
+   "desc": "Marketside fresh green beans, 12 oz bag",
+   "src": "https://www.walmart.com/ip/14053328",
+   "conf": "medium"
+  },
+  "asparagus": {
+   "p": 3.52,
+   "pk": 1,
+   "desc": "Fresh green asparagus bunch, ~$3.52/lb (rollbacks to $1.97 seen)",
+   "src": "https://www.walmart.com/c/kp/asparagus",
+   "conf": "low"
+  },
+  "spinach": {
+   "p": 1.97,
+   "pk": 10,
+   "desc": "Marketside fresh spinach, 10 oz bag (not labeled baby)",
+   "src": "https://www.walmart.com/ip/13893738",
+   "conf": "medium"
+  },
+  "lettuce": {
+   "p": 3.32,
+   "pk": 3,
+   "desc": "Fresh romaine lettuce hearts, 3 count",
+   "src": "https://www.walmart.com/browse/food/romaine-lettuce/976759_976793_2741468_5964334",
+   "conf": "medium"
+  },
+  "cabbage": {
+   "p": 2.7,
+   "pk": 1,
+   "desc": "Fresh green cabbage, each (est.)",
+   "src": "https://www.walmart.com/ip/44391042",
+   "conf": "medium"
+  },
+  "tomato": {
+   "p": 0.24,
+   "pk": 1,
+   "desc": "Fresh Roma tomato, each (est., ~$0.85-1.27/lb)",
+   "src": "https://www.walmart.com/ip/44390944",
+   "conf": "low"
+  },
+  "cucumber": {
+   "p": 0.66,
+   "pk": 1,
+   "desc": "Fresh cucumber, each",
+   "src": "https://www.walmart.com/ip/44390954",
+   "conf": "medium"
+  },
+  "zucchini": {
+   "p": 0.98,
+   "pk": 1,
+   "desc": "Fresh zucchini, each (est., $1.42/lb)",
+   "src": "https://www.walmart.com/ip/44390947",
+   "conf": "medium"
+  },
+  "mushroom": {
+   "p": 1.97,
+   "pk": 8,
+   "desc": "Freshness Guaranteed sliced white mushrooms, 8 oz (rollbacks $1.29-$1.79 seen)",
+   "src": "https://www.walmart.com/ip/10449184",
+   "conf": "low"
+  },
+  "avocado": {
+   "p": 2.97,
+   "pk": 5,
+   "desc": "Fresh small Hass avocados, 5-6 count bag",
+   "src": "https://www.walmart.com/ip/44390968",
+   "conf": "low"
+  },
+  "lemon": {
+   "p": 0.64,
+   "pk": 1,
+   "desc": "Fresh lemon, each",
+   "src": "https://www.walmart.com/ip/41752773",
+   "conf": "medium"
+  },
+  "lime": {
+   "p": 0.25,
+   "pk": 1,
+   "desc": "Fresh lime, each",
+   "src": "https://www.walmart.com/ip/44391008",
+   "conf": "medium"
+  },
+  "banana": {
+   "p": 0.21,
+   "pk": 1,
+   "desc": "Fresh banana, each (~$0.43-0.53/lb; rollback $0.17)",
+   "src": "https://www.walmart.com/ip/44390948",
+   "conf": "medium"
+  },
+  "apple": {
+   "p": 2.38,
+   "pk": 8,
+   "desc": "Fresh Gala apples, 3 lb bag (~8 apples, count estimated)",
+   "src": "https://www.walmart.com/ip/44390958",
+   "conf": "low"
+  },
+  "berries": {
+   "p": 2.96,
+   "pk": 16,
+   "desc": "Fresh strawberries, 1 lb container",
+   "src": "https://www.walmart.com/ip/44391605",
+   "conf": "medium"
+  },
+  "stir_fry_veg": {
+   "p": 2.72,
+   "pk": 20,
+   "desc": "Great Value broccoli stir fry w/ mixed vegetables, 20 oz frozen",
+   "src": "https://www.walmart.com/ip/689725125",
+   "conf": "medium"
+  },
+  "mixed_veg": {
+   "p": 0.98,
+   "pk": 12,
+   "desc": "Great Value mixed vegetables, 12 oz steamable bag (frozen)",
+   "src": "https://www.walmart.com/ip/817042496",
+   "conf": "medium"
+  },
+  "bread": {
+   "p": 1.97,
+   "pk": 20,
+   "desc": "Great Value 100% whole wheat round top bread, 20 oz (~20 slices)",
+   "src": "https://www.walmart.com/ip/10804551",
+   "conf": "medium"
+  },
+  "buns": {
+   "p": 1.48,
+   "pk": 8,
+   "desc": "Great Value hamburger buns, 8 ct",
+   "src": "https://www.walmart.com/ip/10450104",
+   "conf": "medium"
+  },
+  "tortillas_flour": {
+   "p": 1.98,
+   "pk": 10,
+   "desc": "Great Value medium flour tortillas, 10 ct",
+   "src": "https://www.walmart.com/ip/463895077",
+   "conf": "medium"
+  },
+  "tortillas_corn": {
+   "p": 1.98,
+   "pk": 30,
+   "desc": "Great Value white corn tortillas, 30 ct",
+   "src": "https://www.walmart.com/ip/361076448",
+   "conf": "medium"
+  },
+  "rice": {
+   "p": 3.67,
+   "pk": 11.25,
+   "desc": "Great Value long grain enriched rice, 5 lb (~11.25 cups)",
+   "src": "https://www.walmart.com/ip/10315395",
+   "conf": "medium"
+  },
+  "quinoa": {
+   "p": 3.44,
+   "pk": 2.6,
+   "desc": "Great Value organic white quinoa, 16 oz (~2.6 cups)",
+   "src": "https://www.walmart.com/ip/51258803",
+   "conf": "medium"
+  },
+  "oats": {
+   "p": 4.18,
+   "pk": 13,
+   "desc": "Great Value old fashioned oats, 42 oz (~13 cups); price inferred from GV 42 oz oats listings",
+   "src": "https://www.walmart.com/ip/10314925",
+   "conf": "low"
+  },
+  "pasta": {
+   "p": 0.98,
+   "pk": 16,
+   "desc": "Great Value penne, 16 oz",
+   "src": "https://www.walmart.com/ip/10534084",
+   "conf": "medium"
+  },
+  "spaghetti": {
+   "p": 0.98,
+   "pk": 16,
+   "desc": "Great Value spaghetti, 16 oz",
+   "src": "https://www.walmart.com/ip/10534115",
+   "conf": "medium"
+  },
+  "egg_noodles": {
+   "p": 1.74,
+   "pk": 16,
+   "desc": "Great Value wide egg noodles, 16 oz (12 oz not sold)",
+   "src": "https://www.walmart.com/ip/10534093",
+   "conf": "medium"
+  },
+  "lentils": {
+   "p": 1.92,
+   "pk": 1,
+   "desc": "Great Value lentils, 1 lb bag",
+   "src": "https://www.walmart.com/ip/545884744",
+   "conf": "medium"
+  },
+  "black_beans": {
+   "p": 0.86,
+   "pk": 1,
+   "desc": "Great Value black beans, 15 oz can",
+   "src": "https://www.walmart.com/ip/10534038",
+   "conf": "medium"
+  },
+  "chickpeas": null,
+  "tofu": null,
+  "marinara": null,
+  "diced_tomatoes": null,
+  "tomato_soup": null,
+  "broth": null,
+  "coconut_milk": null,
+  "salsa": null,
+  "bbq_sauce": null,
+  "teriyaki": null,
+  "pesto": null,
+  "hummus": null,
+  "caesar": null,
+  "granola": null,
+  "peanut_butter": null,
+  "honey": null,
+  "breadcrumbs": null,
+  "taco_seasoning": null,
+  "olive_oil": null
+ }
+}

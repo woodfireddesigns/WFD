@@ -29,6 +29,7 @@ const DEFAULT_STATE = {
   custom: [],
   favorites: [],
   hidden: [],
+  weeks: {},
   tab: 'setup',
   listGroup: 'store',
 };
@@ -126,6 +127,10 @@ async function initSync() {
     }
     if (first) render();
   }, (e) => { clearTimeout(timer); syncError(e); if (sync.status === 'connecting') { sync.status = 'local'; render(); } });
+  db.doc('market/live').onSnapshot((snap) => {
+    const d = snap.exists && snap.data();
+    if (d && d.stores && setMarket(JSON.parse(JSON.stringify(d)))) safeRender();
+  }, () => {});
   sync.checksRef.onSnapshot((snap) => {
     const items = (snap.exists && snap.data() && snap.data().items) || {};
     const next = {};
@@ -219,6 +224,14 @@ function dayDate(i) {
 }
 const fmtDate = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
+const fmtShort = (d) => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+function srcBadge(x) {
+  if (x.src === 'yours') return '<span class="src yours">Your price</span>';
+  if (x.src === 'verified') return `<span class="src ver">Verified ${fmtShort(x.asOf)}</span>`;
+  return '<span class="src est">Estimate</span>';
+}
+function weekKey() { return st.plan && st.plan.weekOf ? st.plan.weekOf.slice(0, 10) : null; }
+
 function currentCart() {
   if (!st.plan) return null;
   return bestCart(needsFor(st.plan, st), st);
@@ -280,7 +293,7 @@ function viewSetup() {
       <input class="field" style="width:96px;padding:7px 10px;text-align:center" inputmode="numeric" maxlength="5" placeholder="ZIP" value="${esc(p.zip)}" data-f="zip"></div>
     ${STORE_IDS.map((s) => `<div class="store-tile"><span class="dot" style="background:${STORES[s].color}"></span>
       <div class="grow"><div style="font-weight:600">${STORES[s].name}</div>
-      <div class="small muted">${s === 'samsclub' ? 'Bulk packs, best unit price' : s === 'groceryoutlet' ? 'Deep discounts, stock varies week to week' : s === 'foodlion' ? 'Closest for quick runs, MVP deals' : 'Baseline prices, pickup and delivery'}</div></div>
+      <div class="small muted">${storeAddress(s) ? esc(storeAddress(s)) : s === 'samsclub' ? 'Bulk packs, best unit price' : s === 'groceryoutlet' ? 'Deep discounts, stock varies week to week' : s === 'foodlion' ? 'Quick runs, MVP deals' : 'Pickup and delivery'}</div></div>
       <button class="switch ${p.stores[s] ? 'on' : ''}" data-a="store" data-v="${s}" aria-label="${STORES[s].name}"></button></div>`).join('')}
     <h3 style="margin-top:12px">Max stores per week</h3>
     ${seg('maxStores', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], true)}
@@ -364,6 +377,17 @@ function viewPlan() {
     </div>
     <div class="small muted" style="margin-top:8px">Per adult portion, planned meals only. Snacks not included.</div>
     ${IN_CLAUDE ? `<div class="small muted" style="margin-top:4px">${SYNC_LABEL[sync.status] || ''}</div>` : ''}
+    ${(() => {
+      const ver = cart.items.filter((x) => x.src !== 'est');
+      const pct = cart.items.length ? Math.round(ver.reduce((t, x) => t + x.cost, 0) / Math.max(1, cart.total) * 100) : 0;
+      const wk = st.weeks[weekKey()] || { receipts: [] };
+      const spent = wk.receipts.reduce((t, r) => t + r.total, 0);
+      return `<div class="divider"></div>
+      <div class="row between small"><span class="muted">Priced from real Salisbury prices</span><b class="num">${pct}%</b></div>
+      <div class="meter" style="height:5px;margin:6px 0 12px"><i style="width:${pct}%;background:var(--ink-2)"></i></div>
+      <div class="row between"><div><div class="small muted">Spent this week</div><b class="num" style="font-family:var(--serif);font-size:20px">${money(spent)}</b>${spent ? ` <span class="small ${spent > p.budget ? '' : 'muted'}" style="${spent > p.budget ? 'color:var(--danger)' : ''}">${spent > p.budget ? money0(spent - p.budget) + ' over budget' : money0(p.budget - spent) + ' left'}</span>` : ''}</div>
+      <button class="btn ghost sm" data-a="receipt">${ICON.plus}Log receipt</button></div>`;
+    })()}
     ${over ? `<div class="notice" style="margin:12px 0 0">Over budget. Tap <b>New week</b> to reshuffle, lock the meals you like first, add Sam's Club, or raise the max stores.</div>` : ''}
   </div>
 
@@ -371,9 +395,29 @@ function viewPlan() {
     const date = dayDate(i);
     return `<div class="day">
       <div class="day-head"><h2>${date.toLocaleDateString(undefined, { weekday: 'long' })}</h2><span class="small muted">${fmtDate(date)}</span></div>
-      <div class="card tight">${['dinner', 'lunch', 'breakfast'].map((s) => slotRow(d, i, s)).join('')}</div>
+      <div class="card tight">${['breakfast', 'lunch', 'dinner'].map((s) => slotRow(d, i, s)).join('')}</div>
     </div>`;
-  }).join('')}`;
+  }).join('')}
+  ${historyCard()}`;
+}
+
+function historyCard() {
+  const rows = Object.entries(st.weeks).filter(([, w]) => w.receipts && w.receipts.length).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 8);
+  if (!rows.length) return '';
+  const max = Math.max(st.profile.budget, ...rows.map(([, w]) => Math.max(w.est || 0, w.receipts.reduce((t, r) => t + r.total, 0))));
+  return `<div class="card"><div class="eyebrow" style="margin-bottom:12px">Budget history</div>
+    ${rows.map(([k, w]) => {
+      const spent = w.receipts.reduce((t, r) => t + r.total, 0);
+      const over = spent > (w.budget || st.profile.budget);
+      return `<div style="margin-bottom:12px"><div class="row between small"><span>Week of ${fmtShort(k + 'T12:00:00')}</span>
+        <span class="num"><b style="color:${over ? 'var(--danger)' : 'var(--ink)'}">${money0(spent)}</b> <span class="muted">spent · ${money0(w.est || 0)} planned</span></span></div>
+        <div class="meter" style="height:6px;margin:5px 0 0;position:relative"><i style="width:${Math.min(100, spent / max * 100)}%;${over ? 'background:var(--danger)' : ''}"></i></div></div>`;
+    }).join('')}
+    <div class="small muted">${(() => {
+      const d = rows.map(([, w]) => w.receipts.reduce((t, r) => t + r.total, 0) - (w.est || 0)).filter((x) => isFinite(x));
+      const avg = d.reduce((a, b) => a + b, 0) / d.length;
+      return d.length ? `On average you spend ${money0(Math.abs(avg))} ${avg >= 0 ? 'more' : 'less'} than planned. ${avg > 8 ? 'Log real prices on your most-bought items to tighten the estimates.' : ''}` : '';
+    })()}</div></div>`;
 }
 
 function recipeCard(r) {
@@ -393,6 +437,8 @@ function viewRecipes() {
   if (ui.rgoal) list = list.filter((r) => r.tags.includes(ui.rgoal));
   if (ui.favOnly) list = list.filter((r) => st.favorites.includes(r.id));
   if (q) list = list.filter((r) => r.n.toLowerCase().includes(q) || r.i.some(([id]) => CATALOG[id] && CATALOG[id].name.toLowerCase().includes(q)));
+  const MEAL_ORDER = { b: 0, l: 1, d: 2 };
+  list.sort((a, b) => MEAL_ORDER[a.m] - MEAL_ORDER[b.m]);
   const safe = list.filter((r) => !r.allergens.some((a) => st.profile.avoid.includes(a)));
   const blocked = list.length - safe.length;
 
@@ -400,7 +446,7 @@ function viewRecipes() {
   <div class="top"><div class="grow"><div class="brand">${ICON.flame}Hearth</div><h1>Recipes</h1></div>
     <button class="btn sm" data-a="import">${ICON.plus}Add</button></div>
   <input class="field" placeholder="Search recipes or ingredients" value="${esc(ui.q)}" data-ui="q" style="margin-bottom:12px">
-  <div class="seg" style="margin-bottom:10px">${[['all', 'All'], ['d', 'Dinner'], ['b', 'Breakfast'], ['l', 'Lunch']].map(([v, l]) =>
+  <div class="seg" style="margin-bottom:10px">${[['all', 'All'], ['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner']].map(([v, l]) =>
     `<button class="${ui.meal === v ? 'on' : ''}" data-a="rmeal" data-v="${v}">${l}</button>`).join('')}</div>
   <div class="chips" style="margin-bottom:14px">
     <button class="chip sm ${ui.favOnly ? 'on' : ''}" data-a="rfav">★ Favorites</button>
@@ -422,13 +468,15 @@ function itemRow(x) {
       <div class="name">${esc(it.name)}</div>
       <div class="sub">Need ${fmtQty(x.qty, it.unit)} · buy ${x.packs} × ${fmtQty(x.pk, it.unit)}</div>
       <div class="sub" style="font-size:11.5px">${esc(x.recipes.slice(0, 2).join(', '))}${x.recipes.length > 2 ? ` +${x.recipes.length - 2}` : ''}</div>
+      ${x.desc ? `<div class="sub" style="font-size:11.5px">${esc(x.desc)}</div>` : ''}
       <div class="row" style="gap:12px;margin-top:4px">
         <a class="mini" href="${href}" target="_blank" rel="noopener">${s && !s.online ? 'Weekly ad' : 'Find it'}</a>
         <button class="mini" data-a="have" data-id="${x.id}">Have it</button>
       </div>
     </div>
     <div class="right">
-      <button class="price ${x.real ? 'real' : ''}" data-a="price" data-id="${x.id}" data-store="${x.store || ''}">${money(x.cost)}</button>
+      <button class="price" data-a="price" data-id="${x.id}" data-store="${x.store || ''}">${money(x.cost)}</button>
+      ${srcBadge(x)}
       <button class="store-pill" style="background:${s ? s.color : '#999'}" data-a="cycleStore" data-id="${x.id}">${s ? s.name : 'Not found'}</button>
     </div>
   </div>`;
@@ -452,6 +500,7 @@ function viewList() {
       const S = STORES[s];
       return `<div class="card tight">
         <div class="store-head"><span class="dot" style="background:${S ? S.color : '#999'}"></span><h2 class="grow">${S ? S.name : 'Not at your stores'}</h2><b class="num">${money(sub)}</b></div>
+        ${S && storeAddress(s) ? `<div class="small muted" style="padding:0 16px 8px">${esc(storeAddress(s))}</div>` : ''}
         ${S ? `<div class="links">
           <a class="link-pill" href="${S.online ? S.search('') : S.search()}" target="_blank" rel="noopener">${ICON.ext}${S.online ? 'Open site' : 'Weekly ad'}</a>
           <a class="link-pill" href="${mapsLink(s, st.profile.zip)}" target="_blank" rel="noopener">${ICON.pin}Directions</a>
@@ -474,7 +523,7 @@ function viewList() {
     <button class="${st.listGroup === 'store' ? 'on' : ''}" data-a="group" data-v="store">By store</button>
     <button class="${st.listGroup === 'aisle' ? 'on' : ''}" data-a="group" data-v="aisle">By aisle</button>
   </div>
-  <div class="notice">Tap a price to enter what you actually paid, and Hearth remembers it for that store. Tap the store tag to move an item. A green dot means a real price you entered.</div>
+  <div class="notice"><b>Verified</b> prices come from your Salisbury stores and refresh weekly. Tap any price to enter what you actually paid; your price always wins. Tap the store tag to move an item.</div>
   ${body}
   ${neededPantry.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Assumed in your pantry</div>
     <div class="chips">${neededPantry.map((id) => `<button class="chip sm" data-a="need" data-id="${id}">${esc(CATALOG[id].name)} +</button>`).join('')}</div>
@@ -483,7 +532,8 @@ function viewList() {
     <button class="btn ghost" data-a="copy">Copy list</button>
     <button class="btn ghost" data-a="share">Share</button>
     <button class="btn ghost" data-a="uncheck">Reset</button>
-  </div>`;
+  </div>
+  <button class="btn" style="margin-top:10px" data-a="receipt">${ICON.plus}Log a receipt</button>`;
 }
 
 /* ---------- sheets ---------- */
@@ -558,16 +608,28 @@ function sheetPrice(sh) {
       <label class="grow"><span class="small muted">Package price ($)</span><input id="pp" class="field" inputmode="decimal" value="${cur.p.toFixed(2)}"></label>
       <label class="grow"><span class="small muted">Amount in package (${unitWord})</span><input id="pk" class="field" inputmode="decimal" value="${cur.pk}"></label>
     </div>
-    <p class="small muted">${est ? `Estimate here: ${money(est.p)} for ${fmtQty(est.pk, it.unit)}.` : 'Not normally stocked here.'}${real ? ` You entered ${money(real.p)} on ${new Date(real.at).toLocaleDateString()}.` : ''}</p>
+    <p class="small muted">${est ? `${est.src === 'verified' ? `Verified ${fmtShort(est.asOf)}` : 'Estimate'} here: ${money(est.p)} for ${fmtQty(est.pk, it.unit)}${est.desc ? ` (${esc(est.desc)})` : ''}.` : 'Not normally stocked here.'}${real ? ` You entered ${money(real.p)} on ${new Date(real.at).toLocaleDateString()}.` : ''}
+    ${(() => { const m = marketItem(sh.id, sh.store); return m && /^https:\/\//.test(m.src || '') ? ` <a href="${esc(m.src)}" target="_blank" rel="noopener">Source</a>` : ''; })()}</p>
     <button class="btn ember" data-a="savePrice">Save price</button>
     ${real ? '<button class="btn ghost" style="margin-top:8px" data-a="clearPrice">Use the estimate again</button>' : ''}`;
+}
+
+function sheetReceipt(sh) {
+  const wk = st.weeks[weekKey()] || { receipts: [] };
+  return `<div class="eyebrow">Week of ${fmtDate(dayDate(0))}</div><h1>Log a receipt</h1>
+    <p class="small muted">Enter the total from your receipt. Hearth tracks real spending against the plan.</p>
+    <div class="chips" style="margin:6px 0 14px">${STORE_IDS.map((s) => `<button class="chip sm ${s === sh.store ? 'on' : ''}" data-a="rcStore" data-v="${s}">${STORES[s].name}</button>`).join('')}</div>
+    <div class="money"><span>$</span><input id="rcAmt" class="field" inputmode="decimal" placeholder="0.00"></div>
+    <button class="btn ember" style="margin-top:12px" data-a="saveReceipt">Save receipt</button>
+    ${wk.receipts.length ? `<div class="divider"></div><h3>This week</h3>${wk.receipts.map((r, i) => `<div class="ing"><span>${STORES[r.store] ? STORES[r.store].name : ''} · ${fmtShort(r.at)}</span>
+      <span class="row" style="gap:10px"><b class="num">${money(r.total)}</b><button class="mini" data-a="delReceipt" data-i="${i}">Remove</button></span></div>`).join('')}` : ''}`;
 }
 
 function sheetImport() {
   return `<div class="eyebrow">Add a recipe</div><h1>Paste any recipe</h1>
     <p class="small muted">Copy a recipe from a website, Instagram caption or your notes app and paste it here. ${ui.ai === 'sample' || st.profile.apiKey ? 'Claude maps it to your stores and works out the nutrition.' : 'Hearth matches ingredients to your stores. Add an API key in Setup for smarter matching.'}</p>
     <textarea class="field" id="importText" style="min-height:220px" placeholder="Grandma's Chicken Pot Pie&#10;&#10;Ingredients&#10;1 lb chicken breast&#10;2 cups mixed vegetables&#10;...&#10;&#10;Instructions&#10;1. Heat oven to 400°F..."></textarea>
-    <div class="seg" style="margin:12px 0"><button class="on" data-a="impMeal" data-v="d">Dinner</button><button data-a="impMeal" data-v="l">Lunch</button><button data-a="impMeal" data-v="b">Breakfast</button></div>
+    <div class="seg" style="margin:12px 0"><button data-a="impMeal" data-v="b">Breakfast</button><button data-a="impMeal" data-v="l">Lunch</button><button class="on" data-a="impMeal" data-v="d">Dinner</button></div>
     <button class="btn ember" data-a="doImport">Save recipe</button>`;
 }
 
@@ -578,7 +640,7 @@ function render() {
   const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['setup', 'Setup', ICON.sliders]];
   let sheet = '';
   if (ui.sheet) {
-    const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport, price: sheetPrice }[ui.sheet.type];
+    const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport, price: sheetPrice, receipt: sheetReceipt }[ui.sheet.type];
     sheet = `<div class="scrim" data-a="close"></div><div class="sheet"><div class="grab"></div>${fn(ui.sheet)}</div>`;
   }
   const scrollY = window.scrollY;
@@ -744,6 +806,30 @@ const actions = {
     st.prices[id][store] = { p: Math.round(price * 100) / 100, pk, at: Date.now() };
     ui.sheet = null; save(); render(); toast('Saved. Future plans use this price.');
   },
+  receipt: () => {
+    if (!st.plan) return toast('Build a week first.');
+    const used = currentCart().stores;
+    ui.sheet = { type: 'receipt', store: used[0] || 'walmart' }; render();
+  },
+  rcStore: (el) => {
+    const v = (document.getElementById('rcAmt') || {}).value;
+    ui.sheet.store = el.dataset.v; render();
+    const f = document.getElementById('rcAmt'); if (f && v) f.value = v;
+  },
+  saveReceipt: () => {
+    const total = parseFloat(String(document.getElementById('rcAmt').value).replace(/[^0-9.]/g, ''));
+    if (!(total > 0)) return toast('Enter the receipt total.');
+    const k = weekKey();
+    const wk = st.weeks[k] = st.weeks[k] || { receipts: [] };
+    wk.est = currentCart().total; wk.budget = st.profile.budget;
+    wk.receipts.push({ store: ui.sheet.store, total: Math.round(total * 100) / 100, at: Date.now() });
+    // keep the last 26 weeks
+    const keys = Object.keys(st.weeks).sort(); while (keys.length > 26) delete st.weeks[keys.shift()];
+    ui.sheet = null; save(); render();
+    const spent = wk.receipts.reduce((t, r) => t + r.total, 0);
+    toast(spent > st.profile.budget ? `Logged. ${money0(spent - st.profile.budget)} over budget this week.` : `Logged. ${money0(st.profile.budget - spent)} left this week.`);
+  },
+  delReceipt: (el) => { const wk = st.weeks[weekKey()]; wk.receipts.splice(Number(el.dataset.i), 1); save(); render(); },
   clearPrice: () => {
     const { id, store } = ui.sheet;
     if (st.prices[id]) delete st.prices[id][store];

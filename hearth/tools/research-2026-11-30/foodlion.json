@@ -1,0 +1,582 @@
+{
+ "store": "foodlion",
+ "address": "Food Lion #1211, 1216 Nanticoke Rd, Salisbury, MD 21801 (410-742-0571)",
+ "asOf": "2026-11-30",
+ "basis": "online",
+ "items": {
+  "chicken_breast": {
+   "p": 2.49,
+   "pk": 1,
+   "desc": "Food Lion BSB chicken breasts family pack apx 4 lb, $2.49/lb (snippet; may be promo)",
+   "src": "https://togo.foodlion.com/store/food-lion/collections/rc-mint-96739",
+   "conf": "low"
+  },
+  "chicken_thigh": {
+   "p": 3.79,
+   "pk": 1,
+   "desc": "Food Lion BS chicken thigh fillets apx 3.25 lb, $3.79 (read as per lb)",
+   "src": "https://togo.foodlion.com/store/food-lion/collections/rc-mint-96739",
+   "conf": "low"
+  },
+  "ground_beef": {
+   "p": 6.59,
+   "pk": 1,
+   "desc": "Food Lion fresh ground chuck 80/20 (patties) $6.59/lb; bulk ~1.1 lb pkg seen at $6.99",
+   "src": "https://togo.foodlion.com/store/food-lion/products/3312928-food-lion-fresh-ground-chuck-patties-80-20-per-lb",
+   "conf": "low"
+  },
+  "ground_turkey": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "steak": {
+   "p": 14.99,
+   "pk": 1.1,
+   "desc": "Boneless beef sirloin steak ~1.1 lb pkg $14.99 (~$13.60/lb)",
+   "src": "https://togo.foodlion.com/store/food-lion/collections/rc-mint-96739",
+   "conf": "low"
+  },
+  "chuck_roast": {
+   "p": null,
+   "pk": null,
+   "desc": "only MVP sale seen: boneless chuck roast MVP $5.99/lb; regular price not found",
+   "src": null,
+   "conf": null
+  },
+  "pork_chops": {
+   "p": null,
+   "pk": null,
+   "desc": "only MVP sale seen: boneless center cut pork chops MVP $2.99/lb; regular not found",
+   "src": null,
+   "conf": null
+  },
+  "pork_shoulder": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "bacon": {
+   "p": 6.49,
+   "pk": 12,
+   "desc": "Hormel Black Label thick cut bacon 12 oz $6.49 (no 16 oz/store brand price found)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/2758635-hormel-naturally-hardwood-smokedthick-cut-applewood-bacon-12-oz",
+   "conf": "low"
+  },
+  "sausage": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "deli_turkey": {
+   "p": 7.99,
+   "pk": 22,
+   "desc": "Land O'Frost oven roasted turkey mega pack 22 oz $7.99 (Hillshire 16 oz also $7.99)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/32453560-land-o-frost-mega-or-turkey-22-oz",
+   "conf": "medium"
+  },
+  "salmon": {
+   "p": null,
+   "pk": null,
+   "desc": "only MVP sale seen: fresh Atlantic salmon MVP $8.99/lb",
+   "src": null,
+   "conf": null
+  },
+  "tilapia": {
+   "p": 7.99,
+   "pk": 0.625,
+   "desc": "Inland Market tilapia fillet 10 oz $7.99 (no frozen 2 lb bag found)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/3140792-inland-market-tilapia-fillet-10-oz",
+   "conf": "low"
+  },
+  "shrimp": {
+   "p": 8.99,
+   "pk": 1,
+   "desc": "Food Lion raw large shrimp bag 16 oz $8.99; ad: 31-40 P&D 16 oz MVP $6.49",
+   "src": "https://togo.foodlion.com/store/food-lion/products/17091431-food-lion-shrimp-raw-large-bag-16-oz",
+   "conf": "low"
+  },
+  "tuna": {
+   "p": 1.89,
+   "pk": 1,
+   "desc": "Chicken of the Sea tuna 5 oz can $1.89",
+   "src": "https://togo.foodlion.com/store/food-lion/products/29770342-chicken-of-the-sea-tuna-5-oz",
+   "conf": "low"
+  },
+  "eggs": {
+   "p": 7.19,
+   "pk": 18,
+   "desc": "Food Lion large white eggs 18 ct $7.19 ($0.40/egg)",
+   "src": "https://foodlion.com/groceries/product/food-lion-large-white-eggs-18-ct-1-5-doz/296810",
+   "conf": "medium"
+  },
+  "milk": {
+   "p": null,
+   "pk": null,
+   "desc": "whole gallon price not found; FL 1% gal $2.96, fat free gal $3.32, whole qt $1.97",
+   "src": "https://togo.foodlion.com/store/food-lion/products/20044982-food-lion-milk-1-gal",
+   "conf": null
+  },
+  "butter": {
+   "p": 3.79,
+   "pk": 32,
+   "desc": "Food Lion sweet cream butter sticks 16 oz, reg $3.79 (sale $2.99) - UNSALTED; salted store-brand price not found",
+   "src": "https://togo.foodlion.com/store/food-lion/products/27107082-land-o-lakes-salted-butter-1-lb",
+   "conf": "low"
+  },
+  "cheddar": {
+   "p": 3.29,
+   "pk": 8,
+   "desc": "Sargento shredded sharp cheddar 8 oz $3.29",
+   "src": "https://togo.foodlion.com/store/food-lion/products/3235834-sargento-shredded-sharp-natural-cheddar-cheese-traditional-cut-8-oz",
+   "conf": "medium"
+  },
+  "mozzarella": {
+   "p": 3.99,
+   "pk": 8,
+   "desc": "Tillamook whole milk mozzarella shreds 8 oz $3.99",
+   "src": "https://togo.foodlion.com/store/food-lion/products/34336458-whole-milk-mozzarella-cheese-shreds-8-oz",
+   "conf": "medium"
+  },
+  "parmesan": {
+   "p": 3.19,
+   "pk": 8,
+   "desc": "Milano's grated parmesan 8 oz $3.19",
+   "src": "https://togo.foodlion.com/store/food-lion/products/27599582-milano-s-aged-over-10-months-grated-imported-parmesan-cheese-8-oz",
+   "conf": "medium"
+  },
+  "greek_yogurt": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "cottage_cheese": {
+   "p": 3.29,
+   "pk": 16,
+   "desc": "Breakstone's 2% small curd cottage cheese 16 oz $3.29",
+   "src": "https://togo.foodlion.com/store/food-lion/products/16411517-breakstone-s-lowfat-small-curd-cottage-cheese-with-2-milkfat-16-oz",
+   "conf": "medium"
+  },
+  "sour_cream": {
+   "p": 1.99,
+   "pk": 16,
+   "desc": "Food Lion original sour cream 16 oz tub $1.99 (seen in promo collection)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/3222422-food-lion-sour-cream-light-8-oz",
+   "conf": "medium"
+  },
+  "heavy_cream": {
+   "p": null,
+   "pk": null,
+   "desc": "Food Lion 1 pt exists; price not found",
+   "src": "https://www.foodlion.com/groceries/dairy-eggs/cream-whipped-toppings/food-lion-heavy-whipping-cream-1-pint.html",
+   "conf": null
+  },
+  "cream_cheese": {
+   "p": 1.59,
+   "pk": 8,
+   "desc": "Food Lion original cream cheese bar 8 oz $1.59 (snippet attribution uncertain)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/16410300-philadelphia-original-cream-cheese-spread-1-lb",
+   "conf": "low"
+  },
+  "onion": {
+   "p": null,
+   "pk": null,
+   "desc": "yellow onion bag not found; sweet onions 5 lb $5.99",
+   "src": null,
+   "conf": null
+  },
+  "garlic": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "potato": {
+   "p": 3.99,
+   "pk": 5,
+   "desc": "Green Giant Idaho russet potatoes 5 lb $3.99",
+   "src": "https://togo.foodlion.com/store/food-lion/products/2707026-green-giant-potatoes-idaho-5-lb",
+   "conf": "medium"
+  },
+  "sweet_potato": {
+   "p": 2.49,
+   "pk": 1.5,
+   "desc": "Fresh-Sides sweet potatoes 24 oz pkg $2.49",
+   "src": "https://togo.foodlion.com/store/food-lion/products/101520-fresh-sides-fresh-sides-sweet-potatoes-24-oz",
+   "conf": "low"
+  },
+  "carrot": {
+   "p": 2.29,
+   "pk": 2,
+   "desc": "Bolthouse baby-cut carrots 2 lb $2.29",
+   "src": "https://togo.foodlion.com/store/food-lion/products/61281983-baby-cut-carrots-2-lb",
+   "conf": "medium"
+  },
+  "celery": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "bell_pepper": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "broccoli": {
+   "p": 1.98,
+   "pk": 0.625,
+   "desc": "Green Giant broccoli florets 10 oz $1.98 (no loose crown price found)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/102121-green-giant-plain-select-broccoli-florets-10-0-oz",
+   "conf": "low"
+  },
+  "green_beans": {
+   "p": null,
+   "pk": null,
+   "desc": "fresh not found",
+   "src": null,
+   "conf": null
+  },
+  "asparagus": {
+   "p": null,
+   "pk": null,
+   "desc": "fresh not found",
+   "src": null,
+   "conf": null
+  },
+  "spinach": {
+   "p": null,
+   "pk": null,
+   "desc": "baby spinach bag not found; bunch spinach $1.99",
+   "src": null,
+   "conf": null
+  },
+  "lettuce": {
+   "p": 1.89,
+   "pk": 1,
+   "desc": "Foxy Fresh romaine heart, each $1.89",
+   "src": "https://togo.foodlion.com/store/food-lion/products/21535659-foxy-fresh-produce-romaine-hearts-each",
+   "conf": "low"
+  },
+  "cabbage": {
+   "p": 2.67,
+   "pk": 1,
+   "desc": "Green cabbage 89c/lb regular (MVP 49c/lb); assumes ~3 lb head",
+   "src": "https://togo.foodlion.com/store/food-lion/collections/rc-mint-96739",
+   "conf": "low"
+  },
+  "tomato": {
+   "p": null,
+   "pk": null,
+   "desc": "fresh not found",
+   "src": null,
+   "conf": null
+  },
+  "cucumber": {
+   "p": 2.19,
+   "pk": 1,
+   "desc": "Sunset organic seedless cucumber each $2.19 (conventional not found)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/241209-cucumber-organic-seedless-1-ea",
+   "conf": "low"
+  },
+  "zucchini": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "mushroom": {
+   "p": 3.69,
+   "pk": 6,
+   "desc": "Del Monte sliced mushrooms 6 oz $3.69",
+   "src": "https://togo.foodlion.com/store/food-lion/products/27089219-del-monte-fresh-cut-sliced-mushrooms",
+   "conf": "low"
+  },
+  "avocado": {
+   "p": 0.99,
+   "pk": 1,
+   "desc": "Hass avocado each $0.99 (from promo page; may be sale)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/2612178-green-skinned-avocado-each",
+   "conf": "low"
+  },
+  "lemon": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "lime": {
+   "p": 0.5,
+   "pk": 1,
+   "desc": "Lime each $0.50 (from promo page)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/2612178-green-skinned-avocado-each",
+   "conf": "low"
+  },
+  "banana": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "apple": {
+   "p": 4.89,
+   "pk": 9,
+   "desc": "Red Delicious 3 lb bag $4.89; count est ~9 apples",
+   "src": "https://togo.foodlion.com/store/food-lion/products/3168071-red-delicious-3lb-bag-3-lb",
+   "conf": "low"
+  },
+  "berries": {
+   "p": 2.99,
+   "pk": 16,
+   "desc": "Welch's strawberries 16 oz $2.99 (GPC 16 oz $4.49; MVP 2/$5 seen)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/3421574-welch-s-strawberries-16-oz",
+   "conf": "medium"
+  },
+  "stir_fry_veg": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "mixed_veg": {
+   "p": null,
+   "pk": null,
+   "desc": "frozen mixed veg not found",
+   "src": null,
+   "conf": null
+  },
+  "bread": {
+   "p": 4.98,
+   "pk": 24,
+   "desc": "Pepperidge Farm 100% whole wheat 24 oz $4.98 (~24 slices); store brand not found",
+   "src": "https://togo.foodlion.com/store/food-lion/products/2722238-pepperidge-farm-whole-grain-whole-grain-100-whole-wheat-bread-24-oz",
+   "conf": "medium"
+  },
+  "buns": {
+   "p": 1.69,
+   "pk": 8,
+   "desc": "Cha Ching enriched hamburger buns 8 ct $1.69",
+   "src": "https://togo.foodlion.com/store/food-lion/products/17815225-cha-ching-hamburger-buns-8-ct",
+   "conf": "medium"
+  },
+  "tortillas_flour": {
+   "p": 4.29,
+   "pk": 20,
+   "desc": "Mission super soft fajita flour tortillas 20 ct $4.29",
+   "src": "https://togo.foodlion.com/store/food-lion/products/128790-mission-super-soft-fajita-flour-tortillas-23-0-oz",
+   "conf": "low"
+  },
+  "tortillas_corn": {
+   "p": 2.89,
+   "pk": 24,
+   "desc": "Mission street taco yellow corn tortillas 24 ct $2.89",
+   "src": "https://togo.foodlion.com/store/food-lion/products/19555980-mission-street-tacos-yellow-corn-tortillas-24-0-ct",
+   "conf": "low"
+  },
+  "rice": {
+   "p": 6.89,
+   "pk": 11.25,
+   "desc": "Goya extra long grain rice 5 lb $6.89 (FL 5 lb exists, price not found)",
+   "src": "https://togo.foodlion.com/store/food-lion/products/35063-goya-canilla-extra-long-grain-enriched-rice-5-lb",
+   "conf": "medium"
+  },
+  "quinoa": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "oats": {
+   "p": null,
+   "pk": null,
+   "desc": "not found",
+   "src": null,
+   "conf": null
+  },
+  "pasta": {
+   "p": null,
+   "pk": null,
+   "desc": "penne price not found",
+   "src": null,
+   "conf": null
+  },
+  "spaghetti": {
+   "p": 1.88,
+   "pk": 16,
+   "desc": "Mueller's spaghetti 16 oz $1.88",
+   "src": "https://togo.foodlion.com/store/food-lion/products/131572-mueller-s-spaghetti-16-oz",
+   "conf": "medium"
+  },
+  "egg_noodles": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "lentils": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "black_beans": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "chickpeas": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "tofu": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "marinara": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "diced_tomatoes": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "tomato_soup": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "broth": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "coconut_milk": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "salsa": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "bbq_sauce": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "teriyaki": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "pesto": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "hummus": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "caesar": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "granola": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "peanut_butter": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "honey": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "breadcrumbs": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "taco_seasoning": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  },
+  "olive_oil": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": null
+  }
+ }
+}

@@ -42,7 +42,7 @@ const mapsLink = (store, zip) =>
   `https://www.google.com/maps/search/?api=1&query=${enc(STORES[store].name + ' near ' + (zip || ''))}`;
 
 // Price multipliers vs. Walmart baseline, by aisle. Estimates; overrides win.
-const STORE_MULT = {
+const STORE_MULT_DEFAULT = {
   walmart:       { produce: 1, meat: 1, seafood: 1, dairy: 1, bakery: 1, pantry: 1, frozen: 1, spice: 1 },
   foodlion:      { produce: 1.08, meat: 1.07, seafood: 1.1, dairy: 1.1, bakery: 1.08, pantry: 1.14, frozen: 1.1, spice: 1.15 },
   groceryoutlet: { produce: 0.92, meat: 0.93, seafood: 0.9, dairy: 0.84, bakery: 0.85, pantry: 0.78, frozen: 0.8, spice: 0.8 },
@@ -50,6 +50,59 @@ const STORE_MULT = {
 };
 
 const round2 = (n) => Math.round(n * 100) / 100;
+const STORE_MULT = JSON.parse(JSON.stringify(STORE_MULT_DEFAULT));
+
+/* ---------- verified market prices ----------
+   MARKET holds real Salisbury shelf prices: the snapshot bundled in prices.js, replaced by a newer
+   copy from the page's database (market/live) when the weekly refresh has run. Per-aisle store
+   multipliers are recalibrated from it, so even unverified items get better estimates. */
+let MARKET = typeof MARKET_SNAPSHOT !== 'undefined' ? MARKET_SNAPSHOT : { asOf: null, stores: {} };
+const BASE_MULT = JSON.parse(JSON.stringify(STORE_MULT_DEFAULT));
+
+function marketItem(id, store) {
+  const s = MARKET.stores && MARKET.stores[store];
+  const m = s && s.items && s.items[id];
+  if (!m || !(m.p > 0) || !(m.pk > 0)) return null;
+  return { ...m, asOf: m.asOf || s.asOf || MARKET.asOf };
+}
+function median(a) { const b = a.slice().sort((x, y) => x - y); const n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; }
+function calibrate() {
+  // Walmart baseline per unit: verified price when we have it, catalog otherwise.
+  const wUnit = (id) => { const m = marketItem(id, 'walmart'); return m ? m.p / m.pk : CATALOG[id].price / CATALOG[id].pk; };
+  for (const store of ['foodlion', 'groceryoutlet', 'samsclub']) {
+    const byAisle = {};
+    for (const id of Object.keys(CATALOG)) {
+      const m = marketItem(id, store);
+      if (!m) continue;
+      const r = (m.p / m.pk) / wUnit(id);
+      if (r > 0.3 && r < 3) (byAisle[CATALOG[id].aisle] = byAisle[CATALOG[id].aisle] || []).push(r);
+    }
+    const all = [].concat(...Object.values(byAisle));
+    for (const aisle of Object.keys(STORE_MULT[store])) {
+      // Shrink toward the prior: a handful of verified prices (often name-brand stand-ins) shouldn't swing a whole aisle.
+      const list = byAisle[aisle] && byAisle[aisle].length >= 3 ? byAisle[aisle] : all.length >= 6 ? all : null;
+      const base = BASE_MULT[store][aisle];
+      STORE_MULT[store][aisle] = list ? Math.round(((list.length * median(list) + 8 * base) / (list.length + 8)) * 100) / 100 : base;
+    }
+  }
+  const go = MARKET.stores && MARKET.stores.groceryoutlet;
+  if (go && go.categoryMult) for (const [a, v] of Object.entries(go.categoryMult)) {
+    if (v > 0.4 && v < 1.3 && !(MARKET.stores.groceryoutlet.items && Object.keys(MARKET.stores.groceryoutlet.items).length >= 15)) STORE_MULT.groceryoutlet[a] = v;
+  }
+}
+function setMarket(m) {
+  if (!m || !m.stores) return false;
+  if (MARKET.asOf && m.asOf && m.asOf < MARKET.asOf) return false;
+  MARKET = m;
+  calibrate();
+  return true;
+}
+function storeAddress(store) {
+  const s = MARKET.stores && MARKET.stores[store];
+  return (s && s.address) || '';
+}
+
+calibrate();
 
 /* ---------- recipes ---------- */
 const MEAT_AISLES = new Set(['meat', 'seafood']);
@@ -100,13 +153,23 @@ function hasKids(profile) {
 function priceAt(id, store, st) {
   const it = CATALOG[id];
   const ov = st.prices && st.prices[id] && st.prices[id][store];
-  if (ov) return { p: ov.p, pk: ov.pk, real: true };
+  if (ov) return { p: ov.p, pk: ov.pk, real: true, src: 'yours', asOf: ov.at };
+  const lim = store === 'groceryoutlet' && st.profile.goLimited && ['meat', 'seafood', 'produce'].includes(it.aisle);
+  const m = marketItem(id, store);
+  if (m && !lim) return { p: m.p, pk: m.pk, src: 'verified', asOf: m.asOf, desc: m.desc };
   if (store === 'samsclub') {
-    if (!it.bulk) return null;
-    return { p: round2(it.price * it.bulkX * STORE_MULT.samsclub[it.aisle]), pk: it.pk * it.bulkX };
+    const sams = MARKET.stores && MARKET.stores.samsclub;
+    if (!it.bulk || (sams && sams.items && sams.items[id] && sams.items[id].conf === 'not_carried')) return null;
+    const w = marketItem(id, 'walmart');
+    const unit = w ? w.p / w.pk : it.price / it.pk;
+    return { p: round2(unit * it.pk * it.bulkX * STORE_MULT.samsclub[it.aisle]), pk: it.pk * it.bulkX, src: 'est' };
   }
-  if (store === 'groceryoutlet' && st.profile.goLimited && ['meat', 'seafood', 'produce'].includes(it.aisle)) return null;
-  return { p: round2(it.price * STORE_MULT[store][it.aisle]), pk: it.pk };
+  if (lim) return null;
+  if (store === 'walmart') return { p: it.price, pk: it.pk, src: 'est' };
+  // Other stores: start from Walmart's verified per-unit price when known.
+  const w = marketItem(id, 'walmart');
+  const base = w ? (w.p / w.pk) * it.pk : it.price;
+  return { p: round2(base * STORE_MULT[store][it.aisle]), pk: it.pk, src: 'est' };
 }
 
 function needsFor(plan, st) {
@@ -149,8 +212,10 @@ function bestOffer(id, qty, stores, st, mode) {
     if (!o) continue;
     const packs = Math.max(1, Math.ceil(qty / o.pk - 1e-9));
     const cost = round2(packs * o.p);
-    const key = mode === 'unit' ? o.p / o.pk : cost;
-    if (!best || key < best.key - 1e-9) best = { store: s, packs, cost, p: o.p, pk: o.pk, real: !!o.real, key };
+    // A guessed price at a non-baseline store must beat a known price by a margin before we send you there.
+    const doubt = o.src === 'est' && s !== 'walmart' ? 1.06 : 1;
+    const key = (mode === 'unit' ? o.p / o.pk : cost) * doubt;
+    if (!best || key < best.key - 1e-9) best = { store: s, packs, cost, p: o.p, pk: o.pk, real: !!o.real, src: o.src || 'est', asOf: o.asOf, desc: o.desc, key };
   }
   return best;
 }
@@ -158,7 +223,7 @@ function bestOffer(id, qty, stores, st, mode) {
 function cartFor(needs, stores, st) {
   const mode = st.profile.priceMode || 'week';
   const items = [];
-  let total = 0, waste = 0, missing = 0;
+  let total = 0, waste = 0, missing = 0, doubt = 0;
   for (const id of Object.keys(needs)) {
     if (inPantry(id, st)) continue;
     const qty = needs[id].qty;
@@ -169,7 +234,7 @@ function cartFor(needs, stores, st) {
       // Not available at chosen stores; estimate at baseline so totals stay honest.
       const it = CATALOG[id];
       const packs = Math.ceil(qty / it.pk - 1e-9);
-      offer = { store: null, packs, cost: round2(packs * it.price), p: it.price, pk: it.pk };
+      offer = { store: null, packs, cost: round2(packs * it.price), p: it.price, pk: it.pk, src: 'est' };
       missing++;
     }
     const it = CATALOG[id];
@@ -178,10 +243,11 @@ function cartFor(needs, stores, st) {
       waste += ((bought - qty) / bought) * offer.cost;
     }
     total += offer.cost;
+    if (offer.src === 'est' && offer.store && offer.store !== 'walmart') doubt += offer.cost * 0.06;
     items.push({ id, qty, recipes: [...needs[id].recipes], ...offer });
   }
   const used = STORE_IDS.filter((s) => items.some((x) => x.store === s));
-  return { items, total: round2(total), waste: round2(waste), missing, stores: used };
+  return { items, total: round2(total), waste: round2(waste), missing, doubt, stores: used };
 }
 
 function subsets(arr, maxK) {
@@ -201,7 +267,7 @@ function bestCart(needs, st) {
   let best = null;
   for (const set of subsets(stores, k)) {
     const c = cartFor(needs, set, st);
-    const score = c.total + c.missing * 6;
+    const score = c.total + c.doubt + c.missing * 6;
     if (!best || score < best._score) best = Object.assign(c, { _score: score });
   }
   return best;

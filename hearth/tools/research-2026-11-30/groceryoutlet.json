@@ -1,0 +1,17 @@
+{
+  "store": "groceryoutlet",
+  "address": "2653 N Salisbury Blvd, Salisbury, MD 21801",
+  "exists": true,
+  "asOf": "2026-11-30",
+  "basis": "weekly ad",
+  "categoryMult": {"produce": 0.9, "meat": 0.95, "dairy": 0.85, "pantry": 0.8, "frozen": 0.85, "bakery": 0.85},
+  "multBasis": "Estimate, low confidence. No credible 2026 head-to-head Grocery Outlet vs Walmart study found. Grocery Outlet markets 40-70% off conventional retail on closeout/opportunistic buys (strongest in pantry, frozen, dairy); an unverified SEO-style source claims GO ~26% below national average vs Walmart ~20%; Consumer Reports' 2025/26 'cheaper than Walmart' ranking (Costco, BJ's, Lidl, Aldi, WinCo) did not include GO; shopper guides say Walmart usually wins on common fresh meat cuts. East Coast weekly ad (Nov 2026) loss leaders (eggs $1.29/doz, 5 lb potatoes $3.99, 2 lb onions $1.99) are at or below typical Walmart. Sources: https://discover.texasrealfood.com/grocery-gauntlet/grocery-outlet-vs-walmart , https://www.kiplinger.com/personal-finance/groceries/walmart-is-no-longer-the-cheapest-grocery-store-heres-the-chain-that-beat-it",
+  "items": {
+    "eggs": {"p": 1.29, "pk": 12, "desc": "SimplyGO Cage Free Large Grade A Eggs, 1 dozen (ad says avg price; East Coast ad Nov 18-26/Dec 1 2026)", "src": "https://www.weeklyad.io/grocery-outlet", "conf": "medium"},
+    "steak": {"p": 5.99, "pk": 0.5, "desc": "Origin Provisions Grass-Fed Boneless Beef Top Sirloin Steak 8 oz (East Coast ad late Nov 2026)", "src": "https://www.weeklyad.io/grocery-outlet", "conf": "medium"},
+    "bacon": {"p": 3.99, "pk": 16, "desc": "Smithfield Thick Cut or Hometown Original Bacon; pack size not stated in snippet, assumed 16 oz (some Smithfield thick cut packs are 12 oz)", "src": "https://www.weeklyad.io/grocery-outlet", "conf": "low"},
+    "potato": {"p": 3.99, "pk": 5, "desc": "Gold or Red Potatoes 5 lb bag (not russet), thru Nov 26 2026", "src": "https://www.weeklyad.io/grocery-outlet", "conf": "medium"},
+    "onion": {"p": 1.99, "pk": 5, "desc": "Yellow Onions 2 lb bag (~5 medium onions est.), thru Nov 26 2026", "src": "https://www.weeklyad.io/grocery-outlet", "conf": "low"},
+    "apple": {"p": 3.99, "pk": 9, "desc": "Fuji Apples 3 lb bag (~9 apples est.), thru Nov 26 2026", "src": "https://www.weeklyad.io/grocery-outlet", "conf": "low"}
+  }
+}

@@ -1,0 +1,582 @@
+{
+ "store": "samsclub",
+ "address": "Sam's Club #6383, 2700 N Salisbury Blvd, Salisbury, MD 21801 (in ZIP 21801)",
+ "asOf": "2026-11-30",
+ "basis": "national online",
+ "items": {
+  "chicken_breast": {
+   "p": 14.11,
+   "pk": 5.69,
+   "desc": "Member's Mark boneless skinless chicken breast, ~5.7 lb tray @ $2.48/lb",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Boneless-and-Skinless-Chicken-Breast-priced-per-pound/13588173694",
+   "conf": "medium"
+  },
+  "chicken_thigh": {
+   "p": 19.52,
+   "pk": 5.61,
+   "desc": "Member's Mark boneless skinless chicken thighs, ~5.6 lb @ $3.48/lb",
+   "src": "https://www.samsclub.com/ip/members-mark-b-s-thighs-priced-per-pound/19427824010",
+   "conf": "medium"
+  },
+  "ground_beef": {
+   "p": 17.94,
+   "pk": 3.0,
+   "desc": "Member's Mark 80/20 ground chuck, ~3 lb @ $5.98/lb (10.8 lb roll is $5.56/lb)",
+   "src": "https://www.samsclub.com/ip/members-mark-80-percent-lean-ground-chuck-chub/21213000000",
+   "conf": "medium"
+  },
+  "ground_turkey": {
+   "p": 22.77,
+   "pk": 5.0,
+   "desc": "Jennie-O 93/7 ground turkey, 2.5 lb x2 (no Member's Mark)",
+   "src": "https://www.samsclub.com/ip/Jennie-O-93-7-Ground-Turkey-2-5-lbs-2-pk/13857373193",
+   "conf": "medium"
+  },
+  "steak": {
+   "p": 35.89,
+   "pk": 3.6,
+   "desc": "Member's Mark USDA Choice Angus top sirloin steaks, ~3.6 lb @ $9.97/lb",
+   "src": "https://www.samsclub.com/ip/members-mark-usda-100-angus-beef-top-sirloin-steak/13764906948",
+   "conf": "medium"
+  },
+  "chuck_roast": {
+   "p": 32.12,
+   "pk": 4.3,
+   "desc": "Member's Mark USDA Choice Angus boneless chuck roast, ~4.3 lb @ $7.47/lb",
+   "src": "https://www.samsclub.com/ip/members-mark-usda-angus-beef-chuck-roast/13596802079",
+   "conf": "medium"
+  },
+  "pork_chops": {
+   "p": 9.6,
+   "pk": 3.22,
+   "desc": "Member's Mark boneless center-cut pork loin chops, ~3.2 lb @ $2.98/lb",
+   "src": "https://www.samsclub.com/ip/members-mark-pork-loin-boneless-chops/21100300000",
+   "conf": "medium"
+  },
+  "pork_shoulder": {
+   "p": 22.3,
+   "pk": 9.0,
+   "desc": "Member's Mark bone-in pork Boston butt, vacuum pack, ~9 lb @ $2.48/lb",
+   "src": "https://www.samsclub.com/ip/members-mark-bone-in-pork-boston-butt/13743867920",
+   "conf": "medium"
+  },
+  "bacon": {
+   "p": 11.87,
+   "pk": 48,
+   "desc": "Member's Mark naturally hickory smoked bacon, 1 lb x3",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Naturally-Hickory-Smoked-Bacon-1-lb-3-pk/13615503216",
+   "conf": "medium"
+  },
+  "sausage": {
+   "p": 10.43,
+   "pk": 3.5,
+   "desc": "Member's Mark 80/20 mild Italian pork sausage, ~3.5 lb @ $2.98/lb",
+   "src": "https://www.samsclub.com/ip/15299369743",
+   "conf": "low"
+  },
+  "deli_turkey": {
+   "p": 8.92,
+   "pk": 22,
+   "desc": "Member's Mark oven roasted turkey breast, sliced, 22 oz",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Oven-Roasted-Turkey-Breast-Sliced-1-lb-6-oz/13890253215",
+   "conf": "medium"
+  },
+  "salmon": {
+   "p": 33.12,
+   "pk": 2.79,
+   "desc": "Member's Mark farm-raised skinless Atlantic salmon fillet, ~2.8 lb @ $11.87/lb",
+   "src": "https://www.samsclub.com/ip/members-mark-atlantic-salmon-fillet-skinless-priced-per-pound/13622507460",
+   "conf": "medium"
+  },
+  "tilapia": {
+   "p": 14.64,
+   "pk": 3.0,
+   "desc": "Member's Mark skinless boneless tilapia fillet portions, frozen, 3 lb",
+   "src": "https://www.samsclub.com/ip/members-mark-skinless-boneless-tilapia-fillet-portions-frozen-3-lbs/13884706767",
+   "conf": "medium"
+  },
+  "shrimp": {
+   "p": 16.47,
+   "pk": 2.0,
+   "desc": "Member's Mark medium cooked shrimp, peeled & deveined, frozen, 2 lb",
+   "src": "https://www.samsclub.com/ip/members-mark-medium-cooked-shrimp-frozen-2-lbs/13897357672",
+   "conf": "medium"
+  },
+  "tuna": {
+   "p": 10.98,
+   "pk": 12,
+   "desc": "StarKist chunk light tuna in water, 5 oz x12 (no Member's Mark found)",
+   "src": "https://www.samsclub.com/ip/starkist-chunk-light-tuna-water-12-pk-5-oz/8000051596",
+   "conf": "medium"
+  },
+  "eggs": {
+   "p": 8.47,
+   "pk": 60,
+   "desc": "Member's Mark cage-free Grade A large white eggs, 5 dozen (AA 60 ct listed at $10.84)",
+   "src": "https://www.samsclub.com/ip/member-s-mark-5-dozen-cage-free-white-a-eggs/18724104933",
+   "conf": "medium"
+  },
+  "milk": {
+   "p": 3.63,
+   "pk": 16,
+   "desc": "Member's Mark vitamin D whole milk, 1 gal",
+   "src": "https://www.samsclub.com/ip/members-mark-vitamin-d-whole-milk-1-gallon/17971460511",
+   "conf": "medium"
+  },
+  "butter": {
+   "p": 10.22,
+   "pk": 128,
+   "desc": "Member's Mark salted sweet cream butter, 16 x 4 oz sticks (4 lb)",
+   "src": "https://www.samsclub.com/ip/members-mark-salted-sweet-cream-butter-elgin-style-16ct/15365221245",
+   "conf": "medium"
+  },
+  "cheddar": {
+   "p": 6.27,
+   "pk": 32,
+   "desc": "Member's Mark mild cheddar shredded, 16 oz x2 (5 lb bag $13.66)",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Mild-Cheddar-Shredded-Cheese-16-oz-2-pk/13771120208",
+   "conf": "medium"
+  },
+  "mozzarella": {
+   "p": 12.17,
+   "pk": 80,
+   "desc": "Member's Mark part-skim shredded mozzarella, 5 lb",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Part-Skim-Shredded-Mozzarella-Cheese-5-lbs/13857173387",
+   "conf": "medium"
+  },
+  "parmesan": {
+   "p": 7.42,
+   "pk": 24,
+   "desc": "Member's Mark grated parmesan, 24 oz",
+   "src": "https://www.samsclub.com/ip/members-mark-grated-parmesan-cheese-24-oz/15176922436",
+   "conf": "medium"
+  },
+  "greek_yogurt": {
+   "p": 5.27,
+   "pk": 48,
+   "desc": "Member's Mark nonfat plain Greek yogurt, 48 oz",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Nonfat-Plain-Greek-Yogurt-48-oz/18097303669",
+   "conf": "medium"
+  },
+  "cottage_cheese": {
+   "p": 7.67,
+   "pk": 48,
+   "desc": "Daisy 4% small curd cottage cheese, 3 lb (Member's Mark reportedly dropped)",
+   "src": "https://www.samsclub.com/ip/13601718387",
+   "conf": "low"
+  },
+  "sour_cream": {
+   "p": 5.54,
+   "pk": 48,
+   "desc": "Daisy sour cream, 48 oz tub",
+   "src": "https://www.samsclub.com/ip/Daisy-Pure-and-Natural-Sour-Cream-Tub-48-oz/13581873793",
+   "conf": "medium"
+  },
+  "heavy_cream": {
+   "p": 3.72,
+   "pk": 4,
+   "desc": "Member's Mark heavy whipping cream, 32 fl oz",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Heavy-Whipping-Cream-32-oz/13909272394",
+   "conf": "medium"
+  },
+  "cream_cheese": {
+   "p": 6.63,
+   "pk": 48,
+   "desc": "Member's Mark cream cheese brick, 48 oz",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Cream-Cheese-Brick-48-oz/13865569340",
+   "conf": "medium"
+  },
+  "onion": {
+   "p": 7.96,
+   "pk": 20,
+   "desc": "Yellow onions, 10 lb bag (~20 onions est.)",
+   "src": "https://www.samsclub.com/ip/Yellow-Onions-10-lbs/13599313206",
+   "conf": "low"
+  },
+  "garlic": {
+   "p": 5.96,
+   "pk": 120,
+   "desc": "Fresh garlic bulbs, 2 lb bag (~12 heads x10 cloves est.)",
+   "src": "https://www.samsclub.com/ip/Fresh-Garlic-Bulbs-2-lbs/13612912758",
+   "conf": "low"
+  },
+  "potato": {
+   "p": 4.94,
+   "pk": 10,
+   "desc": "Russet potatoes, 10 lb bag",
+   "src": "https://www.samsclub.com/ip/Russet-Potatoes-10-lbs/13589267044",
+   "conf": "medium"
+  },
+  "sweet_potato": {
+   "p": 4.48,
+   "pk": 5,
+   "desc": "Sweet potatoes, 5 lb bag",
+   "src": "https://www.samsclub.com/ip/Sweet-Potatoes-5-lbs/13839310960",
+   "conf": "low"
+  },
+  "carrot": {
+   "p": 2.96,
+   "pk": 5,
+   "desc": "Whole carrots, 5 lb bag",
+   "src": "https://www.samsclub.com/ip/whole-carrots-5-lbs/13593961664",
+   "conf": "medium"
+  },
+  "celery": {
+   "p": null,
+   "pk": null,
+   "desc": "no credible Sam's Club listing/price found",
+   "src": null,
+   "conf": "not_found"
+  },
+  "bell_pepper": {
+   "p": 5.47,
+   "pk": 6,
+   "desc": "Green bell peppers, 6 ct",
+   "src": "https://www.samsclub.com/ip/Green-Bell-Peppers-6-ct/13888070896",
+   "conf": "medium"
+  },
+  "broccoli": {
+   "p": 3.72,
+   "pk": 2,
+   "desc": "Broccoli florets, 2 lb (crowns not listed)",
+   "src": "https://www.samsclub.com/ip/Broccoli-Florets-2-lbs/15392852361",
+   "conf": "low"
+  },
+  "green_beans": {
+   "p": 5.37,
+   "pk": 2,
+   "desc": "4Earth Farms organic green beans, 2 lb",
+   "src": "https://www.samsclub.com/ip/4Earth-Farms-Organic-Green-Beans-2-lbs/13870274404",
+   "conf": "low"
+  },
+  "asparagus": {
+   "p": 8.86,
+   "pk": 2,
+   "desc": "Asparagus, 2 lb",
+   "src": "https://www.samsclub.com/ip/Asparagus-2-lbs/13885761821",
+   "conf": "medium"
+  },
+  "spinach": {
+   "p": 4.86,
+   "pk": 16,
+   "desc": "Earthbound Farm organic baby spinach, 16 oz",
+   "src": "https://www.samsclub.com/ip/Organic-Baby-Spinach-16-oz/13803520057",
+   "conf": "medium"
+  },
+  "lettuce": {
+   "p": 4.85,
+   "pk": 6,
+   "desc": "Romaine hearts, 6 ct (snapshots $3.87-$6.95)",
+   "src": "https://www.samsclub.com/ip/Romaine-Hearts-6-ct/13554766983",
+   "conf": "low"
+  },
+  "cabbage": {
+   "p": null,
+   "pk": null,
+   "desc": "no credible Sam's Club listing/price found",
+   "src": null,
+   "conf": "not_found"
+  },
+  "tomato": {
+   "p": 5.42,
+   "pk": 7,
+   "desc": "Tomatoes on the vine, 3 lb (~7 tomatoes est.)",
+   "src": "https://www.samsclub.com/ip/Tomatoes-on-the-Vine-3-lbs/13595863391",
+   "conf": "low"
+  },
+  "cucumber": {
+   "p": 2.87,
+   "pk": 3,
+   "desc": "Seedless English cucumbers, 3 ct",
+   "src": "https://www.samsclub.com/ip/Seedless-English-Cucumbers-3-ct/13589450722",
+   "conf": "medium"
+  },
+  "zucchini": {
+   "p": 5.44,
+   "pk": 6,
+   "desc": "Wholesum organic zucchini, 3 lb (~6 est.)",
+   "src": "https://www.samsclub.com/ip/Wholesum-Organic-Zucchini-Squash-3-lbs/13646003979",
+   "conf": "low"
+  },
+  "mushroom": {
+   "p": 3.97,
+   "pk": 24,
+   "desc": "Whole white mushrooms, 24 oz (sliced not found)",
+   "src": "https://www.samsclub.com/ip/Whole-White-Mushrooms-24-oz/13894703507",
+   "conf": "low"
+  },
+  "avocado": {
+   "p": 5.23,
+   "pk": 5,
+   "desc": "Hass avocados, 5 ct bag",
+   "src": "https://www.samsclub.com/ip/Avocados-5-ct/13586650560",
+   "conf": "medium"
+  },
+  "lemon": {
+   "p": 3.92,
+   "pk": 12,
+   "desc": "Lemons, 3 lb bag (~12 est.)",
+   "src": "https://www.samsclub.com/ip/Lemons-3-lbs/13762551112",
+   "conf": "low"
+  },
+  "lime": {
+   "p": 4.64,
+   "pk": 20,
+   "desc": "Limes, 3 lb bag (~20 est.)",
+   "src": "https://www.samsclub.com/ip/Limes-3-lbs/13821165423",
+   "conf": "low"
+  },
+  "banana": {
+   "p": 1.47,
+   "pk": 8,
+   "desc": "Bananas, 3 lb (~8 est.)",
+   "src": "https://www.samsclub.com/ip/Bananas-3-lbs/18638953319",
+   "conf": "medium"
+  },
+  "apple": {
+   "p": 7.25,
+   "pk": 10,
+   "desc": "Gala apples, 5 lb bag (~10 est.)",
+   "src": "https://www.samsclub.com/ip/Gala-Apples-5-lbs/13714624219",
+   "conf": "medium"
+  },
+  "berries": {
+   "p": 4.97,
+   "pk": 32,
+   "desc": "Strawberries, 2 lb (snapshots $3.97-$7.97, seasonal)",
+   "src": "https://www.samsclub.com/ip/Strawberries-2-lbs/13612870276",
+   "conf": "low"
+  },
+  "stir_fry_veg": {
+   "p": 9.18,
+   "pk": 80,
+   "desc": "Member's Mark stir fry mix, frozen, 16 oz x5",
+   "src": "https://www.samsclub.com/ip/members-mark-stir-fry-mix-frozen-16-oz-5-pk/13874200538",
+   "conf": "medium"
+  },
+  "mixed_veg": {
+   "p": 5.42,
+   "pk": 72,
+   "desc": "Member's Mark mixed vegetables, frozen, 12 oz x6",
+   "src": "https://www.samsclub.com/ip/members-mark-mixed-vegetables-12-oz-6-ct/16663204794",
+   "conf": "medium"
+  },
+  "bread": {
+   "p": null,
+   "pk": null,
+   "desc": "no credible Sam's Club listing/price found",
+   "src": null,
+   "conf": "not_found"
+  },
+  "buns": {
+   "p": 3.48,
+   "pk": 16,
+   "desc": "Aunt Millie's hamburger buns, 16 ct (no Member's Mark found)",
+   "src": "https://www.samsclub.com/ip/aunt-millie-s-hamburger-buns-16-ct/13623955846",
+   "conf": "low"
+  },
+  "tortillas_flour": {
+   "p": 5.68,
+   "pk": 40,
+   "desc": "Mission soft taco flour tortillas, 40 ct",
+   "src": "https://www.samsclub.com/ip/Mission-Soft-Flour-Taco-Tortillas-40-ct/13884756308",
+   "conf": "medium"
+  },
+  "tortillas_corn": {
+   "p": 4.36,
+   "pk": 110,
+   "desc": "Mission super soft 6in white corn tortillas, 110 ct",
+   "src": "https://www.samsclub.com/ip/Mission-Super-Soft-6-White-Corn-Tortillas-110-ct/13602118649",
+   "conf": "medium"
+  },
+  "rice": {
+   "p": 11.48,
+   "pk": 56.25,
+   "desc": "Member's Mark long grain white rice, 25 lb",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Long-Grain-White-Rice-25-lbs/7874220242",
+   "conf": "high"
+  },
+  "quinoa": {
+   "p": 8.78,
+   "pk": 10.4,
+   "desc": "Member's Mark organic quinoa, 64 oz",
+   "src": "https://www.samsclub.com/ip/Members-Mark-Organic-Quinoa-64-oz/19313819960",
+   "conf": "medium"
+  },
+  "oats": {
+   "p": 7.98,
+   "pk": 53,
+   "desc": "Quaker old fashioned oats, 10 lb (Member's Mark 10 lb price not found)",
+   "src": "https://www.samsclub.com/ip/Quaker-Old-Fashioned-Oats-160-oz/3000041000",
+   "conf": "medium"
+  },
+  "pasta": {
+   "p": 8.52,
+   "pk": 96,
+   "desc": "Barilla penne, 16 oz x6 (Member's Mark 16 oz penne not found)",
+   "src": "https://www.samsclub.com/ip/Barilla-Penne-Pasta-16-oz-6-pk/13566472367",
+   "conf": "medium"
+  },
+  "spaghetti": {
+   "p": 5.48,
+   "pk": 96,
+   "desc": "Member's Mark spaghetti pantry pack, 1 lb x6",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Spaghetti-Pasta-Pantry-Pack-1-lb-6-pk/17863853694",
+   "conf": "medium"
+  },
+  "egg_noodles": {
+   "p": 5.78,
+   "pk": 48,
+   "desc": "Essenhaus wide homestyle egg noodles, 3 lb",
+   "src": "https://www.samsclub.com/ip/homestyle-noodles-3-lb-wide-noodles/13592163846",
+   "conf": "low"
+  },
+  "lentils": {
+   "p": null,
+   "pk": null,
+   "desc": "no credible Sam's Club listing/price found",
+   "src": null,
+   "conf": "not_carried"
+  },
+  "black_beans": {
+   "p": 6.74,
+   "pk": 6,
+   "desc": "Bush's black beans, 15 oz x6 (price from search snippet; src is related MM listing)",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Organic-Black-Beans-15-oz-8-ct/7874216906",
+   "conf": "low"
+  },
+  "chickpeas": {
+   "p": 6.38,
+   "pk": 6,
+   "desc": "Bush's garbanzo beans, 16 oz x6",
+   "src": "https://www.samsclub.com/ip/bushs-chick-peas-garbanzo-beans-16-oz-6-pk/13620565099",
+   "conf": "medium"
+  },
+  "tofu": {
+   "p": null,
+   "pk": null,
+   "desc": "no credible Sam's Club listing/price found",
+   "src": null,
+   "conf": "not_found"
+  },
+  "marinara": {
+   "p": 9.76,
+   "pk": 44,
+   "desc": "Rao's Homemade marinara, 22 oz x2 (Member's Mark marinara not found)",
+   "src": "https://www.samsclub.com/s/Dave%E2%80%99s%20Gourmet%20Organic%20Heritage%20Red%20Tomato%20Pasta%20Sauce%2C%20Classic%20Marinara%20Flavor%20for%20Spaghetti%20Dishes%2C%20Shelf-Stable%2C%20Gluten-Free%2C%20Vegan%2C%2024oz%20Jar",
+   "conf": "low"
+  },
+  "diced_tomatoes": {
+   "p": 9.98,
+   "pk": 12,
+   "desc": "Member's Mark diced tomatoes in tomato juice, 14.5 oz x12",
+   "src": "https://www.samsclub.com/ip/Member-s-Mark-Diced-Tomatoes-in-Tomato-Juice-14-5-oz-12-pk/19396803121",
+   "conf": "medium"
+  },
+  "tomato_soup": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "broth": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "coconut_milk": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "salsa": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "bbq_sauce": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "teriyaki": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "pesto": {
+   "p": 8.58,
+   "pk": 22,
+   "desc": "Member's Mark Italian basil pesto, 22 oz",
+   "src": "https://www.samsclub.com/s/italian%20mild%20sausage%2019%20oz",
+   "conf": "low"
+  },
+  "hummus": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "caesar": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "granola": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "peanut_butter": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "honey": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "breadcrumbs": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "taco_seasoning": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  },
+  "olive_oil": {
+   "p": null,
+   "pk": null,
+   "desc": "not researched: web search budget exhausted",
+   "src": null,
+   "conf": "not_found"
+  }
+ }
+}

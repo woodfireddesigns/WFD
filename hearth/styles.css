@@ -180,3 +180,9 @@ input[type=range] { width: 100%; accent-color: var(--ember); }
 @keyframes up { from { transform: translateY(24px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @media (min-width: 640px) { #app { padding-top: 34px; } }
+
+/* price source badges */
+.src { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.src.yours { background: var(--sage-soft); color: var(--sage); }
+.src.ver { background: #E3ECF4; color: #2F5F86; }
+.src.est { background: var(--line-2); color: var(--muted); }

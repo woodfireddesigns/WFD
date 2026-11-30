@@ -143,7 +143,9 @@ function recipeById(st, id) {
 
 /* ---------- household ---------- */
 function portionFactor(profile) {
-  return AGE_GROUPS.reduce((s, g) => s + (profile.household[g.id] || 0) * g.f, 0) || 1;
+  const base = AGE_GROUPS.reduce((s, g) => s + (profile.household[g.id] || 0) * g.f, 0) || 1;
+  // People tracking macros who eat bigger or smaller plates (set on the Macros tab).
+  return Math.max(0.3, base + (profile.extraPortions || 0));
 }
 function hasKids(profile) {
   return ['toddler', 'kid', 'tween'].some((g) => (profile.household[g] || 0) > 0);
@@ -188,6 +190,17 @@ function needsFor(plan, st) {
     if (d.breakfast) add(d.breakfast, F / 4);
     if (d.lunch && !d.lunch.startsWith('lo:')) add(d.lunch, F / 4);
     if (d.dinner) add(d.dinner, dinnerMult(plan, d, st));
+  }
+  // Daily snacks chosen on the Macros tab.
+  for (const person of st.people || []) {
+    for (const bid of person.boosters || []) {
+      const b = typeof BOOSTERS !== 'undefined' && BOOSTERS.find((x) => x.id === bid);
+      if (!b || !b.cat || !CATALOG[b.cat[0]]) continue;
+      const [id, q] = b.cat;
+      if (!needs[id]) needs[id] = { qty: 0, recipes: new Set() };
+      needs[id].qty += q * plan.days.length;
+      needs[id].recipes.add(`${person.name}'s snacks`);
+    }
   }
   return needs;
 }

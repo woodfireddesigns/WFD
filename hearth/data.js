@@ -94,6 +94,9 @@ const CATALOG_ROWS = [
   ['honey','Honey','pantry','tbsp',24,4.5,'','b','honey',3],
   ['breadcrumbs','Breadcrumbs','pantry','cup',3.5,2.2,'gluten','','breadcrumbs'],
   ['taco_seasoning','Taco seasoning packet','pantry','ct',1,0.8,'','b','taco seasoning',8],
+  ['whey','Whey protein powder','pantry','scoop',30,32,'dairy','b','whey protein powder',2],
+  ['jerky','Beef jerky','pantry','oz',3.25,6.48,'soy','b','beef jerky',3],
+  ['string_cheese','String cheese','dairy','ct',12,4.68,'dairy','b','string cheese sticks',4],
   // Staples (assumed on hand unless you say otherwise)
   ['olive_oil','Olive oil','pantry','tbsp',34,6.5,'','sb','olive oil',3],
   ['soy_sauce','Soy sauce','pantry','tbsp',30,2.5,'soy,gluten','s','soy sauce'],

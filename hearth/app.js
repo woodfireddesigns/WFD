@@ -30,6 +30,8 @@ const DEFAULT_STATE = {
   favorites: [],
   hidden: [],
   weeks: {},
+  people: [],
+  macroPerson: null,
   tab: 'setup',
   listGroup: 'store',
 };
@@ -49,7 +51,7 @@ const IN_CLAUDE = !!(window.claude && window.claude.use);
    Local copy in localStorage (when allowed). Inside claude.ai the shared household copy lives in the
    page's db: home/state holds the plan and settings, home/checks holds list check-offs per item so two
    people shopping at once never overwrite each other. */
-const LOCAL_ONLY = ['tab', 'listGroup', 'checked'];
+const LOCAL_ONLY = ['tab', 'listGroup', 'checked', 'macroPerson'];
 const sync = { ref: null, checksRef: null, ready: false, lastSent: null, writing: false, again: false, status: IN_CLAUDE ? 'connecting' : 'local', t: null };
 
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage blocked */ } }
@@ -90,8 +92,8 @@ function syncError(e) {
 function applyRemote(json) {
   try {
     const remote = JSON.parse(json);
-    const keep = { tab: st.tab, listGroup: st.listGroup, checked: st.checked, apiKey: st.profile.apiKey };
-    st = { ...DEFAULT_STATE, ...remote, tab: keep.tab, listGroup: keep.listGroup, checked: keep.checked,
+    const keep = { tab: st.tab, listGroup: st.listGroup, checked: st.checked, apiKey: st.profile.apiKey, macroPerson: st.macroPerson };
+    st = { ...DEFAULT_STATE, ...remote, tab: keep.tab, listGroup: keep.listGroup, checked: keep.checked, macroPerson: keep.macroPerson,
       profile: { ...DEFAULT_STATE.profile, ...remote.profile, apiKey: keep.apiKey } };
     sync.lastSent = json;
     saveLocal();
@@ -199,6 +201,7 @@ const ICON = {
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 13.8 9l6.7 1.8-6.7 1.9L12 19.5l-1.8-6.8L3.5 10.8 10.2 9z"/></svg>',
+  target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
@@ -231,6 +234,22 @@ function srcBadge(x) {
   return '<span class="src est">Estimate</span>';
 }
 function weekKey() { return st.plan && st.plan.weekOf ? st.plan.weekOf.slice(0, 10) : null; }
+
+function activePerson() {
+  if (!st.people.length) return null;
+  return st.people.find((x) => x.id === st.macroPerson) || st.people[0];
+}
+function effPortion(person) {
+  return person.portion || (st.plan ? suggestedPortion(person, st.plan, st) : 1);
+}
+// Bigger or smaller plates change how much food the list buys.
+function recalcExtra() {
+  st.profile.extraPortions = Math.round(st.people.reduce((t, x) => t + (effPortion(x) - 1), 0) * 100) / 100;
+}
+function pctColor(pct, kind) {
+  if (kind === 'cal' || kind === 'c' || kind === 'f') return pct > 110 ? 'var(--danger)' : pct >= 90 ? 'var(--sage)' : '#B8862B';
+  return pct >= 95 ? 'var(--sage)' : pct >= 80 ? '#B8862B' : 'var(--danger)';
+}
 
 function currentCart() {
   if (!st.plan) return null;
@@ -394,7 +413,9 @@ function viewPlan() {
   ${st.plan.days.map((d, i) => {
     const date = dayDate(i);
     return `<div class="day">
-      <div class="day-head"><h2>${date.toLocaleDateString(undefined, { weekday: 'long' })}</h2><span class="small muted">${fmtDate(date)}</span></div>
+      <div class="day-head"><h2>${date.toLocaleDateString(undefined, { weekday: 'long' })}</h2><span class="small muted grow">${fmtDate(date)}</span>
+        ${(() => { const pr = activePerson(); if (!pr) return ''; const t = macroTargets(pr); const m = personDay(pr, d, st.plan, st);
+          return `<span class="small num" title="${esc(pr.name)}"><b style="color:${pctColor(m[0] / t.cal * 100, 'cal')}">${m[0].toLocaleString()}</b> cal · <b style="color:${pctColor(m[1] / t.p * 100, 'p')}">${m[1]}g</b> P</span>`; })()}</div>
       <div class="card tight">${['breakfast', 'lunch', 'dinner'].map((s) => slotRow(d, i, s)).join('')}</div>
     </div>`;
   }).join('')}
@@ -418,6 +439,107 @@ function historyCard() {
       const avg = d.reduce((a, b) => a + b, 0) / d.length;
       return d.length ? `On average you spend ${money0(Math.abs(avg))} ${avg >= 0 ? 'more' : 'less'} than planned. ${avg > 8 ? 'Log real prices on your most-bought items to tighten the estimates.' : ''}` : '';
     })()}</div></div>`;
+}
+
+function macroBar(label, val, target, kind, unit) {
+  const pct = target ? Math.round(val / target * 100) : 0;
+  return `<div style="margin-bottom:10px"><div class="row between small"><span>${label}</span>
+    <span class="num"><b>${Math.round(val).toLocaleString()}${unit}</b> <span class="muted">/ ${Math.round(target).toLocaleString()}${unit} · ${pct}%</span></span></div>
+    <div class="meter" style="height:7px;margin:5px 0 0"><i style="width:${Math.min(100, pct)}%;background:${pctColor(pct, kind)}"></i></div></div>`;
+}
+
+function personForm(pr) {
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(pr[k]) === String(v) ? 'on' : ''}" data-a="pset" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const ft = Math.floor(pr.heightIn / 12), inch = Math.round(pr.heightIn % 12);
+  return `<div class="card section">
+    <div class="row between"><div class="eyebrow">Stats</div><button class="mini" data-a="pdone">Done</button></div>
+    <label class="small muted" style="display:block;margin-top:10px">Name</label><input class="field" data-pf="name" value="${esc(pr.name)}">
+    <div class="row" style="gap:10px;margin-top:10px">
+      <label class="grow"><span class="small muted">Age</span><input class="field" inputmode="numeric" data-pf="age" value="${pr.age}"></label>
+      <label class="grow"><span class="small muted">Weight (lb)</span><input class="field" inputmode="decimal" data-pf="weightLb" value="${pr.weightLb}"></label>
+    </div>
+    <div class="row" style="gap:10px;margin-top:10px">
+      <label class="grow"><span class="small muted">Height (ft)</span><input class="field" inputmode="numeric" data-pf="ft" value="${ft}"></label>
+      <label class="grow"><span class="small muted">Height (in)</span><input class="field" inputmode="numeric" data-pf="in" value="${inch}"></label>
+    </div>
+    <h3 style="margin-top:14px">Sex (for the calorie formula)</h3>${seg('sex', [['m', 'Male'], ['f', 'Female']])}
+    <h3 style="margin-top:14px">Goal</h3>${seg('goal', BODY_GOALS.map((g) => [g.id, g.label]))}
+    <h3 style="margin-top:14px">Activity</h3>
+    <div class="chips">${ACTIVITY.map((a) => `<button class="chip sm ${pr.activity === a.id ? 'on' : ''}" data-a="pset" data-k="activity" data-v="${a.id}">${a.label}</button>`).join('')}</div>
+    <h3 style="margin-top:14px">Protein per lb of bodyweight</h3>${seg('proteinPerLb', [[0.7, '0.7 g'], [0.8, '0.8 g'], [1, '1.0 g'], [1.2, '1.2 g']])}
+    <div class="small muted" style="margin-top:6px">1.0 g per lb is the standard for lifting while cutting. Use your goal weight if you're well above it.</div>
+    <h3 style="margin-top:14px">Carb style</h3>${seg('style', [['balanced', 'Balanced'], ['lowcarb', 'Low carb']])}
+    ${st.people.length > 1 ? `<button class="mini" style="margin-top:14px;color:var(--danger)" data-a="pdel">Remove ${esc(pr.name)}</button>` : ''}
+  </div>`;
+}
+
+function viewMacros() {
+  const head = `<div class="top"><div class="grow"><div class="brand">${ICON.flame}Hearth</div><h1>Macros</h1></div></div>`;
+  if (!st.people.length) {
+    return head + `<div class="card"><p style="margin-top:0">Set your stats and goal. Hearth works out your calorie and macro targets, sizes your plate so the week's meals hit them, and tells you exactly where you're short.</p>
+      <button class="btn ember" data-a="padd">${ICON.target}Set up my macros</button></div>`;
+  }
+  const pr = activePerson();
+  const t = macroTargets(pr);
+  const goal = BODY_GOALS.find((g) => g.id === pr.goal);
+  let out = head + `<div class="chips" style="margin-bottom:14px">${st.people.map((x) => `<button class="chip ${x.id === pr.id ? 'on' : ''}" data-a="psel" data-id="${x.id}">${esc(x.name)}</button>`).join('')}
+    ${st.people.length < 4 ? '<button class="chip" data-a="padd">+ Person</button>' : ''}</div>`;
+  if (ui.editPerson === pr.id) out += personForm(pr);
+
+  out += `<div class="card summary">
+    <div class="row between"><div class="eyebrow">${esc(pr.name)}'s daily target</div><button class="mini" data-a="pedit">Edit stats</button></div>
+    <h1 class="num">${t.cal.toLocaleString()} <span style="font-size:18px;font-weight:400" class="muted">cal</span></h1>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat"><b>${t.p}g</b><span>protein</span></div><div class="stat"><b>${t.c}g</b><span>carbs</span></div><div class="stat"><b>${t.f}g</b><span>fat</span></div>
+    </div>
+    <div class="small muted" style="margin-top:10px">${pr.weightLb} lb · ${Math.floor(pr.heightIn / 12)}'${Math.round(pr.heightIn % 12)}" · ${pr.age}. Burns about ${t.tdee.toLocaleString()} cal a day (resting ${t.bmr.toLocaleString()}). ${goal.adj ? `${goal.label}: ${Math.abs(goal.adj * 100)}% ${goal.adj < 0 ? 'below' : 'above'} that, about ${Math.abs(Math.round(goal.adj * t.tdee * 7 / 3500 * 10) / 10)} lb a week.` : 'Maintenance calories.'}</div>
+  </div>`;
+
+  if (!st.plan) return out + `<div class="notice">Build a week to see how the plan measures up against these targets.</div>`;
+
+  const k = effPortion(pr);
+  const days = st.plan.days.map((d) => personDay(pr, d, st.plan, st));
+  const avg = avgDay(days);
+  const sug = suggestedPortion(pr, st.plan, st);
+  const unknown = st.plan.days.some((d) => ['breakfast', 'lunch', 'dinner'].some((sl) => { const id = d[sl]; const r = id && recipeById(st, id.replace('lo:', '')); return r && !(r.mac && r.mac[0] > 0); }));
+
+  out += `<div class="card">
+    <div class="eyebrow" style="margin-bottom:6px">If you follow the plan exactly</div>
+    <div class="small muted" style="margin-bottom:12px">Daily average this week${(pr.boosters || []).length ? ', snacks included' : ''}.</div>
+    ${macroBar('Calories', avg[0], t.cal, 'cal', '')}
+    ${macroBar('Protein', avg[1], t.p, 'p', 'g')}
+    ${macroBar('Carbs', avg[2], t.c, 'c', 'g')}
+    ${macroBar('Fat', avg[3], t.f, 'f', 'g')}
+    <div class="divider"></div>
+    <div class="row between"><div><div style="font-weight:600">Your plate size</div><div class="small muted">${pr.portion ? 'Set by you' : 'Auto: sized to hit your calories'}${Math.abs(k - 1) > 0.01 ? `. Adds ${k > 1 ? '+' : ''}${(k - 1).toFixed(2)} portions to the grocery list.` : ''}</div></div>
+      <div class="stepper" style="border:0;padding:0"><div class="ctrl"><button data-a="pportion" data-d="-0.05">−</button><b style="min-width:44px">${k.toFixed(2)}×</b><button data-a="pportion" data-d="0.05">+</button></div></div></div>
+    ${pr.portion ? `<button class="mini" style="margin-top:8px" data-a="pauto">Back to auto (${sug.toFixed(2)}×)</button>` : ''}
+    ${unknown ? '<div class="notice" style="margin:12px 0 0">One or more meals this week has no nutrition data, so these totals run low.</div>' : ''}
+  </div>`;
+
+  // insights
+  const tips = [];
+  const gapP = t.p - avg[1];
+  if (gapP >= 8) tips.push(`<b>${Math.round(gapP)}g short on protein</b> each day. Add a snack below or swap in higher-protein dinners.`);
+  else tips.push(`<b>Protein is covered.</b> ${Math.round(avg[1])}g a day against a ${t.p}g target.`);
+  if (avg[2] > t.c * 1.15) tips.push(`<b>Carbs run ${Math.round(avg[2] - t.c)}g high.</b> Halve the rice or pasta on your plate, or turn on Low carb in Setup goals.`);
+  if (avg[3] > t.f * 1.2) tips.push(`<b>Fat runs ${Math.round(avg[3] - t.f)}g high.</b> Go easy on cheese and butter, or pick leaner dinners.`);
+  if (k > 1.6) tips.push('Your plate is big compared with a standard portion. That works, but adding a snack keeps meals a normal size.');
+  const picks = suggestBoosters(pr, st.plan, st);
+  out += `<div class="card"><div class="eyebrow" style="margin-bottom:10px">What to adjust</div>
+    ${tips.map((x) => `<p class="small" style="margin:0 0 8px">${x}</p>`).join('')}
+    ${picks.length ? `<h3 style="margin-top:12px">Suggested daily snacks</h3>${picks.map((b) => `<div class="ing"><span>${esc(b.name)}<br><span class="small muted">${b.mac[0]} cal · ${b.mac[1]}g protein</span></span>
+      <button class="btn sm" data-a="boost" data-id="${b.id}">${ICON.plus}Add</button></div>`).join('')}` : ''}
+    ${(pr.boosters || []).length ? `<h3 style="margin-top:14px">Daily snacks on the list</h3>${pr.boosters.map((id) => { const b = BOOSTERS.find((x) => x.id === id); return b ? `<div class="ing"><span>${esc(b.name)}<br><span class="small muted">${b.mac[0]} cal · ${b.mac[1]}g protein</span></span>
+      <button class="mini" data-a="unboost" data-id="${b.id}">Remove</button></div>` : ''; }).join('')}<div class="small muted" style="margin-top:6px">Snacks go on the grocery list for every day of the plan.</div>` : ''}
+  </div>`;
+
+  out += `<div class="card tight"><div class="store-head"><h2 class="grow">Day by day</h2><span class="small muted">cal · P · C · F</span></div>
+    ${st.plan.days.map((d, i) => { const m = days[i]; return `<div class="item" style="align-items:center"><div class="grow"><b>${dayDate(i).toLocaleDateString(undefined, { weekday: 'short' })}</b>
+      <div class="meter" style="height:5px;margin:6px 0 0"><i style="width:${Math.min(100, m[1] / t.p * 100)}%;background:${pctColor(m[1] / t.p * 100, 'p')}"></i></div></div>
+      <div class="num small" style="text-align:right"><b style="color:${pctColor(m[0] / t.cal * 100, 'cal')}">${m[0].toLocaleString()}</b> · ${m[1]}g · ${m[2]}g · ${m[3]}g</div></div>`; }).join('')}
+    <div class="small muted" style="padding:10px 16px 14px">Bar shows protein against target. Recipe nutrition is estimated per portion, so treat this as a close guide, not a lab result.</div></div>`;
+  return out;
 }
 
 function recipeCard(r) {
@@ -556,6 +678,8 @@ function sheetRecipe(sh) {
       <div class="stat"><b>${r.mac[0]}</b><span>calories</span></div><div class="stat"><b>${r.mac[1]}g</b><span>protein</span></div>
       <div class="stat"><b>${r.mac[2]}g</b><span>carbs</span></div><div class="stat"><b>${r.mac[3]}g</b><span>fat</span></div>
     </div>` : `<div class="notice">Nutrition not calculated for this recipe.${ui.ai || st.profile.apiKey ? ' Re-import it to have Claude work out the macros.' : ''}</div>`}
+    ${(() => { const pr = activePerson(); if (!pr || !(r.mac && r.mac[0] > 0)) return ''; const k = effPortion(pr);
+      return `<div class="notice" style="margin:10px 0 0"><b>${esc(pr.name)}'s plate (${k.toFixed(2)}×):</b> ${Math.round(r.mac[0] * k)} cal · ${Math.round(r.mac[1] * k)}g protein · ${Math.round(r.mac[2] * k)}g carbs · ${Math.round(r.mac[3] * k)}g fat</div>`; })()}
     <div class="divider"></div>
     <div class="row between"><h3 style="margin:0">Ingredients</h3><span class="small muted">${portions.toFixed(1)} adult portions${sh.slot === 'dinner' && mult > F / 4 + 0.01 ? ', with lunch leftovers' : ''}</span></div>
     ${r.i.map(([id, q]) => {
@@ -635,9 +759,9 @@ function sheetImport() {
 
 /* ---------- render ---------- */
 function render() {
-  const view = { setup: viewSetup, plan: viewPlan, recipes: viewRecipes, list: viewList }[st.tab] || viewSetup;
+  const view = { setup: viewSetup, plan: viewPlan, recipes: viewRecipes, list: viewList, macros: viewMacros }[st.tab] || viewSetup;
   const listCount = st.plan ? currentCart().items.filter((x) => !st.checked[x.id]).length : 0;
-  const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['setup', 'Setup', ICON.sliders]];
+  const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['macros', 'Macros', ICON.target], ['setup', 'Setup', ICON.sliders]];
   let sheet = '';
   if (ui.sheet) {
     const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport, price: sheetPrice, receipt: sheetReceipt }[ui.sheet.type];
@@ -661,6 +785,7 @@ function render() {
 /* ---------- actions ---------- */
 function rebuild(keep) {
   st.plan = generatePlan(st, { keepLocked: keep });
+  recalcExtra();
   st.plan.weekOf = weekStartDate().toISOString();
   st.checked = {};
   resetChecks();
@@ -722,7 +847,7 @@ const actions = {
       const next = days[(d + 1) % days.length];
       if (next && next.lunch === 'lo:' + prevDinner) next.lunch = 'lo:' + id;
     }
-    save(); ui.sheet = null; render(); toast('Swapped. List updated.');
+    recalcExtra(); save(); ui.sheet = null; render(); toast('Swapped. List updated.');
   },
   addTo: (el) => { ui.sheet = { type: 'addTo', id: el.dataset.id }; render(); },
   fav: (el) => { const f = st.favorites, id = el.dataset.id; st.favorites = f.includes(id) ? f.filter((x) => x !== id) : [...f, id]; save(); render(); },
@@ -806,6 +931,19 @@ const actions = {
     st.prices[id][store] = { p: Math.round(price * 100) / 100, pk, at: Date.now() };
     ui.sheet = null; save(); render(); toast('Saved. Future plans use this price.');
   },
+  padd: () => {
+    const pr = newPerson(st.people.length ? 'Person ' + (st.people.length + 1) : 'Me');
+    st.people.push(pr); st.macroPerson = pr.id; ui.editPerson = pr.id; recalcExtra(); save(); render(); window.scrollTo(0, 0);
+  },
+  psel: (el) => { st.macroPerson = el.dataset.id; ui.editPerson = null; saveLocal(); render(); },
+  pedit: () => { const pr = activePerson(); ui.editPerson = ui.editPerson === pr.id ? null : pr.id; render(); window.scrollTo(0, 0); },
+  pdone: () => { ui.editPerson = null; recalcExtra(); save(); render(); },
+  pset: (el) => { const pr = activePerson(); const v = el.dataset.v; pr[el.dataset.k] = isNaN(Number(v)) ? v : Number(v); recalcExtra(); save(); render(); },
+  pdel: () => { const pr = activePerson(); st.people = st.people.filter((x) => x.id !== pr.id); st.macroPerson = null; ui.editPerson = null; recalcExtra(); save(); render(); },
+  pportion: (el) => { const pr = activePerson(); pr.portion = Math.min(2.5, Math.max(0.4, Math.round((effPortion(pr) + Number(el.dataset.d)) * 100) / 100)); recalcExtra(); save(); render(); },
+  pauto: () => { const pr = activePerson(); pr.portion = null; recalcExtra(); save(); render(); },
+  boost: (el) => { const pr = activePerson(); pr.boosters = [...(pr.boosters || []), el.dataset.id]; recalcExtra(); save(); render(); toast('Added. It\'s on the grocery list for each day.'); },
+  unboost: (el) => { const pr = activePerson(); pr.boosters = (pr.boosters || []).filter((x) => x !== el.dataset.id); recalcExtra(); save(); render(); },
   receipt: () => {
     if (!st.plan) return toast('Build a week first.');
     const used = currentCart().stores;
@@ -879,6 +1017,16 @@ document.addEventListener('input', (e) => {
     if (k === 'budget') {
       document.querySelectorAll('[data-f="budget"]').forEach((x) => { if (x !== el) x.value = el.value; });
     }
+  } else if (el.dataset.pf) {
+    const pr = activePerson(); if (!pr) return;
+    const k = el.dataset.pf, v = el.value;
+    if (k === 'name') pr.name = v.slice(0, 24) || 'Me';
+    else if (k === 'ft' || k === 'in') {
+      const ft = Number((document.querySelector('[data-pf="ft"]') || {}).value) || 0, inch = Number((document.querySelector('[data-pf="in"]') || {}).value) || 0;
+      if (ft * 12 + inch > 36) pr.heightIn = ft * 12 + inch;
+    } else if (Number(v) > 0) pr[k] = Number(v);
+    save();
+    clearTimeout(window._pt); window._pt = setTimeout(() => { recalcExtra(); safeRender(); }, 900);
   } else if (el.dataset.ui === 'q') {
     ui.q = el.value;
     clearTimeout(window._qt);

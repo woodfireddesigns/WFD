@@ -186,3 +186,4 @@ input[type=range] { width: 100%; accent-color: var(--ember); }
 .src.yours { background: var(--sage-soft); color: var(--sage); }
 .src.ver { background: #E3ECF4; color: #2F5F86; }
 .src.est { background: var(--line-2); color: var(--muted); }
+.tabbar nav { grid-template-columns: repeat(5, 1fr); }

@@ -1,0 +1,411 @@
+/* Hearth engine: household scaling, store pricing, cart optimization, meal planner. */
+
+const AGE_GROUPS = [
+  { id: 'toddler', label: 'Toddler', sub: '1 to 3', f: 0.35 },
+  { id: 'kid', label: 'Kid', sub: '4 to 8', f: 0.55 },
+  { id: 'tween', label: 'Kid', sub: '9 to 13', f: 0.8 },
+  { id: 'teen', label: 'Teen', sub: '14 to 18', f: 1.15 },
+  { id: 'adult', label: 'Adult', sub: '19 to 64', f: 1.0 },
+  { id: 'active', label: 'Adult', sub: 'lifting / very active', f: 1.3 },
+  { id: 'senior', label: 'Senior', sub: '65+', f: 0.85 },
+];
+
+const GOALS = [
+  { id: 'protein', label: 'High protein' },
+  { id: 'lean', label: 'Fat loss' },
+  { id: 'lowcarb', label: 'Low carb' },
+  { id: 'heart', label: 'Heart healthy' },
+  { id: 'kid', label: 'Picky kids' },
+  { id: 'carnivore', label: 'Mostly carnivore' },
+  { id: 'veg', label: 'Vegetarian' },
+  { id: 'quick', label: '30 min or less' },
+];
+
+const ALLERGENS = [
+  ['dairy', 'Dairy'], ['gluten', 'Gluten'], ['egg', 'Eggs'], ['nuts', 'Nuts'],
+  ['shellfish', 'Shellfish'], ['fish', 'Fish'], ['soy', 'Soy'], ['pork', 'Pork'],
+];
+
+const enc = encodeURIComponent;
+const STORES = {
+  walmart: { name: 'Walmart', color: '#2f6fb0', online: true,
+    search: (q) => `https://www.walmart.com/search?q=${enc(q)}` },
+  samsclub: { name: "Sam's Club", color: '#2c7a7b', online: true,
+    search: (q) => `https://www.samsclub.com/s/${enc(q)}` },
+  foodlion: { name: 'Food Lion', color: '#b8862b', online: true,
+    search: (q) => `https://shop.foodlion.com/search?search_term=${enc(q)}` },
+  groceryoutlet: { name: 'Grocery Outlet', color: '#8a4b7a', online: false,
+    search: () => 'https://www.groceryoutlet.com/circulars' },
+};
+const STORE_IDS = Object.keys(STORES);
+const mapsLink = (store, zip) =>
+  `https://www.google.com/maps/search/?api=1&query=${enc(STORES[store].name + ' near ' + (zip || ''))}`;
+
+// Price multipliers vs. Walmart baseline, by aisle. Estimates; overrides win.
+const STORE_MULT = {
+  walmart:       { produce: 1, meat: 1, seafood: 1, dairy: 1, bakery: 1, pantry: 1, frozen: 1, spice: 1 },
+  foodlion:      { produce: 1.08, meat: 1.07, seafood: 1.1, dairy: 1.1, bakery: 1.08, pantry: 1.14, frozen: 1.1, spice: 1.15 },
+  groceryoutlet: { produce: 0.92, meat: 0.93, seafood: 0.9, dairy: 0.84, bakery: 0.85, pantry: 0.78, frozen: 0.8, spice: 0.8 },
+  samsclub:      { produce: 0.8, meat: 0.8, seafood: 0.82, dairy: 0.78, bakery: 0.8, pantry: 0.75, frozen: 0.78, spice: 0.75 },
+};
+
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/* ---------- recipes ---------- */
+const MEAT_AISLES = new Set(['meat', 'seafood']);
+function enrich(r) {
+  if (r._e) return r;
+  const al = new Set();
+  let veg = true;
+  for (const [id] of r.i) {
+    const it = CATALOG[id];
+    if (!it) continue;
+    it.allergens.forEach((a) => al.add(a));
+    if (MEAT_AISLES.has(it.aisle) || id === 'tuna') veg = false;
+  }
+  const known = r.mac && r.mac[0] > 0;
+  const [cal, p, c] = known ? r.mac : [0, 0, 99, 0];
+  const tags = new Set();
+  if (known && p >= 35) tags.add('protein');
+  if (known && cal <= 550) tags.add('lean');
+  if (known && c <= 20) tags.add('lowcarb');
+  if (r.h) tags.add('heart');
+  if (r.k) tags.add('kid');
+  if (r.cv || (known && c <= 15 && !veg)) tags.add('carnivore');
+  if (veg) tags.add('veg');
+  if (r.t <= 30) tags.add('quick');
+  r.allergens = [...al];
+  r.veg = veg;
+  r.tags = [...tags];
+  r._e = true;
+  return r;
+}
+
+function allRecipes(st) {
+  return [...RECIPES, ...(st.custom || [])].map(enrich);
+}
+function recipeById(st, id) {
+  return allRecipes(st).find((r) => r.id === id);
+}
+
+/* ---------- household ---------- */
+function portionFactor(profile) {
+  return AGE_GROUPS.reduce((s, g) => s + (profile.household[g.id] || 0) * g.f, 0) || 1;
+}
+function hasKids(profile) {
+  return ['toddler', 'kid', 'tween'].some((g) => (profile.household[g] || 0) > 0);
+}
+
+/* ---------- pricing ---------- */
+function priceAt(id, store, st) {
+  const it = CATALOG[id];
+  const ov = st.prices && st.prices[id] && st.prices[id][store];
+  if (ov) return { p: ov.p, pk: ov.pk, real: true };
+  if (store === 'samsclub') {
+    if (!it.bulk) return null;
+    return { p: round2(it.price * it.bulkX * STORE_MULT.samsclub[it.aisle]), pk: it.pk * it.bulkX };
+  }
+  if (store === 'groceryoutlet' && st.profile.goLimited && ['meat', 'seafood', 'produce'].includes(it.aisle)) return null;
+  return { p: round2(it.price * STORE_MULT[store][it.aisle]), pk: it.pk };
+}
+
+function needsFor(plan, st) {
+  const F = portionFactor(st.profile);
+  const needs = {}; // id -> {qty, recipes:Set}
+  const add = (rid, mult) => {
+    const r = recipeById(st, rid);
+    if (!r) return;
+    for (const [id, q] of r.i) {
+      if (!needs[id]) needs[id] = { qty: 0, recipes: new Set() };
+      needs[id].qty += q * mult;
+      needs[id].recipes.add(r.n);
+    }
+  };
+  for (const d of plan.days) {
+    if (d.breakfast) add(d.breakfast, F / 4);
+    if (d.lunch && !d.lunch.startsWith('lo:')) add(d.lunch, F / 4);
+    if (d.dinner) add(d.dinner, dinnerMult(plan, d, st));
+  }
+  return needs;
+}
+function dinnerMult(plan, day, st) {
+  const F = portionFactor(st.profile);
+  const idx = plan.days.indexOf(day);
+  const next = plan.days[(idx + 1) % plan.days.length];
+  const feedsLunch = next && next.lunch === 'lo:' + day.dinner;
+  return (F + (feedsLunch ? F : 0)) / 4;
+}
+
+function inPantry(id, st) {
+  const it = CATALOG[id];
+  if (st.pantry && id in st.pantry) return st.pantry[id];
+  return it.staple && !st.profile.buyStaples;
+}
+
+function bestOffer(id, qty, stores, st, mode) {
+  let best = null;
+  for (const s of stores) {
+    const o = priceAt(id, s, st);
+    if (!o) continue;
+    const packs = Math.max(1, Math.ceil(qty / o.pk - 1e-9));
+    const cost = round2(packs * o.p);
+    const key = mode === 'unit' ? o.p / o.pk : cost;
+    if (!best || key < best.key - 1e-9) best = { store: s, packs, cost, p: o.p, pk: o.pk, real: !!o.real, key };
+  }
+  return best;
+}
+
+function cartFor(needs, stores, st) {
+  const mode = st.profile.priceMode || 'week';
+  const items = [];
+  let total = 0, waste = 0, missing = 0;
+  for (const id of Object.keys(needs)) {
+    if (inPantry(id, st)) continue;
+    const qty = needs[id].qty;
+    const forced = st.itemStore && st.itemStore[id];
+    let offer = forced && st.profile.stores[forced] ? bestOffer(id, qty, [forced], st, mode) : null;
+    if (!offer) offer = bestOffer(id, qty, stores, st, mode);
+    if (!offer) {
+      // Not available at chosen stores; estimate at baseline so totals stay honest.
+      const it = CATALOG[id];
+      const packs = Math.ceil(qty / it.pk - 1e-9);
+      offer = { store: null, packs, cost: round2(packs * it.price), p: it.price, pk: it.pk };
+      missing++;
+    }
+    const it = CATALOG[id];
+    const bought = offer.packs * offer.pk;
+    if (['produce', 'meat', 'seafood', 'dairy', 'bakery'].includes(it.aisle)) {
+      waste += ((bought - qty) / bought) * offer.cost;
+    }
+    total += offer.cost;
+    items.push({ id, qty, recipes: [...needs[id].recipes], ...offer });
+  }
+  const used = STORE_IDS.filter((s) => items.some((x) => x.store === s));
+  return { items, total: round2(total), waste: round2(waste), missing, stores: used };
+}
+
+function subsets(arr, maxK) {
+  const out = [];
+  const n = arr.length;
+  for (let mask = 1; mask < 1 << n; mask++) {
+    const s = arr.filter((_, i) => mask & (1 << i));
+    if (s.length <= maxK) out.push(s);
+  }
+  return out;
+}
+
+function bestCart(needs, st) {
+  const sel = STORE_IDS.filter((s) => st.profile.stores[s]);
+  const stores = sel.length ? sel : ['walmart'];
+  const k = Math.min(st.profile.maxStores || 2, stores.length);
+  let best = null;
+  for (const set of subsets(stores, k)) {
+    const c = cartFor(needs, set, st);
+    const score = c.total + c.missing * 6;
+    if (!best || score < best._score) best = Object.assign(c, { _score: score });
+  }
+  return best;
+}
+
+/* ---------- planner ---------- */
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function eligible(r, meal, st) {
+  const p = st.profile;
+  if (r.m !== meal) return false;
+  if (r.allergens.some((a) => p.avoid.includes(a))) return false;
+  if ((st.hidden || []).includes(r.id)) return false;
+  if (p.goals.includes('veg') && !r.veg) return false;
+  if (p.goals.includes('carnivore') && meal === 'd' && !r.tags.includes('carnivore') && !r.tags.includes('protein')) return false;
+  if (meal === 'd' && p.maxTime && r.t > p.maxTime && r.t < 120) return false; // slow-cooker meals stay eligible
+  return true;
+}
+
+function recipeScore(r, st) {
+  const p = st.profile;
+  let s = 1;
+  for (const g of p.goals) if (r.tags.includes(g)) s += g === 'kid' ? 3 : 2.5;
+  if (hasKids(p) && r.tags.includes('kid')) s += 1.5;
+  if ((st.favorites || []).includes(r.id)) s += 3;
+  if (p.goals.includes('lowcarb') && !r.tags.includes('lowcarb')) s -= 1.5;
+  if (p.goals.includes('carnivore') && r.veg) s -= 3;
+  return Math.max(0.2, s);
+}
+
+function weightedPick(list, weights, rnd) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let x = rnd() * total;
+  for (let i = 0; i < list.length; i++) {
+    x -= weights[i];
+    if (x <= 0) return i;
+  }
+  return list.length - 1;
+}
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pickDistinct(pool, n, st, rnd, avoid = new Set(), proCap = 99) {
+  const chosen = [];
+  const proCount = {};
+  let cands = pool.filter((r) => !avoid.has(r.id));
+  while (chosen.length < n) {
+    if (!cands.length) {
+      // Pool exhausted (tight diet filters): allow repeats rather than leave empty nights.
+      cands = pool.slice();
+      if (!cands.length) break;
+    }
+    const w = cands.map((r) => recipeScore(r, st) ** 1.6 * ((proCount[r.pro] || 0) >= proCap ? 0.05 : 1));
+    const i = weightedPick(cands, w, rnd);
+    const r = cands.splice(i, 1)[0];
+    chosen.push(r);
+    proCount[r.pro] = (proCount[r.pro] || 0) + 1;
+  }
+  return chosen;
+}
+
+function generatePlan(st, opts = {}) {
+  const p = st.profile;
+  const nDays = p.days || 7;
+  const recipes = allRecipes(st);
+  const pool = { b: [], l: [], d: [] };
+  for (const r of recipes) for (const m of ['b', 'l', 'd']) if (eligible(r, m, st)) pool[m].push(r);
+  const old = opts.keepLocked ? st.plan : null;
+  const locked = (old && old.locked) || {};
+  const rnd = mulberry32(opts.seed || Date.now() & 0xffffffff);
+  const trials = opts.trials || 220;
+  let best = null;
+
+  for (let t = 0; t < trials; t++) {
+    const days = Array.from({ length: nDays }, (_, i) => ({ breakfast: null, lunch: null, dinner: null }));
+    const lockedD = new Set();
+    if (old) old.days.forEach((d, i) => {
+      if (i >= nDays) return;
+      for (const slot of ['breakfast', 'lunch', 'dinner']) if (locked[i + '-' + slot]) {
+        days[i][slot] = d[slot];
+        if (slot === 'dinner') lockedD.add(d[slot]);
+      }
+    });
+    const openDinners = days.filter((d) => !d.dinner).length;
+    const dinners = pickDistinct(pool.d, openDinners, st, rnd, lockedD, nDays >= 6 ? 2 : 2);
+    let k = 0;
+    days.forEach((d) => { if (!d.dinner && dinners[k]) d.dinner = dinners[k++].id; });
+
+    if (p.breakfast) {
+      const bs = pickDistinct(pool.b, Math.min(3, pool.b.length), st, rnd);
+      days.forEach((d, i) => { if (!d.breakfast && bs.length) d.breakfast = bs[i % bs.length].id; });
+    }
+    if (p.lunch === 'plan') {
+      const ls = pickDistinct(pool.l, Math.min(3, pool.l.length), st, rnd);
+      days.forEach((d, i) => { if (!d.lunch && ls.length) d.lunch = ls[i % ls.length].id; });
+    } else if (p.lunch === 'leftovers') {
+      const ls = pickDistinct(pool.l, 1, st, rnd);
+      days.forEach((d, i) => {
+        if (d.lunch) return;
+        if (i === 0) d.lunch = ls[0] ? ls[0].id : null;
+        else d.lunch = days[i - 1].dinner ? 'lo:' + days[i - 1].dinner : null;
+      });
+    }
+
+    const plan = { days, locked: { ...locked }, start: p.startDay || 0, created: Date.now() };
+    const cart = bestCart(needsFor(plan, st), st);
+    let score = 0;
+    for (const d of days) for (const slot of ['breakfast', 'lunch', 'dinner']) {
+      const id = d[slot];
+      if (id && !id.startsWith('lo:')) score += recipeScore(recipeById(st, id), st) * (slot === 'dinner' ? 1 : 0.4);
+    }
+    const over = Math.max(0, cart.total - p.budget);
+    const fitness = score - cart.waste * 0.5 - over * 3 - (cart.total / p.budget) * 2;
+    if (!best || fitness > best.fitness) best = { plan, cart, fitness };
+  }
+  return best.plan;
+}
+
+function alternativesFor(st, dayIdx, slot) {
+  const meal = slot[0];
+  const used = new Set(st.plan.days.map((d) => d[slot]));
+  const current = st.plan.days[dayIdx][slot];
+  return allRecipes(st)
+    .filter((r) => eligible(r, meal, st) && r.id !== current)
+    .map((r) => {
+      const trial = JSON.parse(JSON.stringify(st.plan));
+      trial.days[dayIdx][slot] = r.id;
+      const cost = bestCart(needsFor(trial, st), st).total;
+      return { r, cost, used: used.has(r.id), score: recipeScore(r, st) };
+    })
+    .sort((a, b) => (a.used - b.used) || (b.score - a.score) || (a.cost - b.cost))
+    .slice(0, 12);
+}
+
+function dayNutrition(plan, day, st) {
+  const sum = [0, 0, 0, 0];
+  for (const slot of ['breakfast', 'lunch', 'dinner']) {
+    let id = day[slot];
+    if (!id) continue;
+    if (id.startsWith('lo:')) id = id.slice(3);
+    const r = recipeById(st, id);
+    if (r && r.mac && r.mac[0] > 0) r.mac.forEach((v, i) => (sum[i] += v));
+  }
+  return sum;
+}
+
+/* ---------- text recipe parsing (no-AI fallback) ---------- */
+const UNIT_WORDS = /\b(cups?|tbsp|tablespoons?|tsp|teaspoons?|lbs?|pounds?|oz|ounces?|cloves?|cans?|slices?|packets?|large|medium|small)\b/gi;
+function parseQty(s) {
+  const m = s.match(/(\d+\s+\d\/\d|\d+\/\d|\d*\.?\d+)/);
+  if (!m) return 1;
+  const t = m[1].trim();
+  if (t.includes(' ')) { const [w, f] = t.split(/\s+/); const [a, b] = f.split('/'); return +w + a / b; }
+  if (t.includes('/')) { const [a, b] = t.split('/'); return a / b; }
+  return parseFloat(t);
+}
+const GENERIC = new Set(['long','grain','fresh','frozen','canned','shredded','sliced','large','plain','whole','boneless','skinless','extra','firm','baby','green','yellow','dry','old','fashioned','salted','ground','hearts','crowns','packet','fillets','peeled','wheat','basil','russet','sauce']);
+function matchIngredient(line) {
+  const clean = ' ' + line.toLowerCase().replace(UNIT_WORDS, ' ').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  let best = null;
+  for (const it of Object.values(CATALOG)) {
+    const words = it.name.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
+    let score = 0, core = false;
+    for (const w of words) {
+      const stem = w.replace(/(es|s)$/, '');
+      if (clean.includes(' ' + stem)) {
+        score += GENERIC.has(w) ? 1 : w.length;
+        if (!GENERIC.has(w)) core = true;
+      }
+    }
+    if (!core) continue;
+    score = score / Math.sqrt(words.length);
+    if (!best || score > best.score) best = { it, score };
+  }
+  return best && best.it;
+}
+function parseRecipeText(text) {
+  const lines = text.split(/\n/).map((l) => l.trim()).filter(Boolean);
+  const name = lines[0] || 'My recipe';
+  const ingredients = [], steps = [], unmatched = [];
+  let mode = 'auto';
+  for (const raw of lines.slice(1)) {
+    const l = raw.replace(/^[-*•\d.)\s]+(?=[a-zA-Z])/, (m) => (/\d/.test(m) && mode !== 'steps' ? m : ''));
+    if (/^ingredients?:?$/i.test(raw)) { mode = 'ing'; continue; }
+    if (/^(directions|instructions|steps|method):?$/i.test(raw)) { mode = 'steps'; continue; }
+    if (mode === 'steps' || (mode === 'auto' && raw.length > 70)) { steps.push(raw.replace(/^\d+[.)]\s*/, '')); continue; }
+    const it = matchIngredient(l);
+    if (it) {
+      let q = parseQty(l);
+      if (/lb|pound/i.test(l) && it.unit === 'oz') q *= 16;
+      if (/oz|ounce/i.test(l) && it.unit === 'lb') q /= 16;
+      if (/tsp|teaspoon/i.test(l) && it.unit === 'tbsp') q /= 3;
+      if (/cup/i.test(l) && it.unit === 'tbsp') q *= 16;
+      if (/cup/i.test(l) && it.unit === 'oz') q *= it.aisle === 'dairy' ? 4 : it.aisle === 'frozen' ? 5 : 8;
+      ingredients.push([it.id, round2(q)]);
+    } else if (mode === 'ing' || raw.length < 60) unmatched.push(raw);
+    else steps.push(raw);
+  }
+  return { name, ingredients, steps, unmatched };
+}

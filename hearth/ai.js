@@ -43,6 +43,7 @@ function profileForPrompt(st) {
     `Weeknight cook time limit: ${p.maxTime ? p.maxTime + ' minutes (slow cooker is fine)' : 'none'}.`,
     p.prepMode === 'batch' ? 'They batch prep: every recipe must reheat well and keep 4 days in the fridge.' : '',
     p.notes ? `Notes from the family: ${p.notes}` : '',
+    pantryForPrompt(st),
   ].filter(Boolean).join('\n');
 }
 
@@ -229,4 +230,33 @@ ${catalogForPrompt()}`;
   const one = out && out.recipes ? out.recipes[0] : out;
   if (!validRecipe(one)) throw new Error('Could not read that recipe.');
   return toRecipe(one, 'my-');
+}
+
+function pantryForPrompt(st) {
+  const inv = Object.entries(st.inventory || {}).filter(([id]) => CATALOG[id]).map(([id, e]) => `${id} (${e.level || e.qty + ' ' + CATALOG[id].unit})`);
+  const other = st.otherPantry || [];
+  if (!inv.length && !other.length) return '';
+  return `Already in their kitchen, build recipes around these first: ${[...inv, ...other].join(', ')}.`;
+}
+
+/* Turn "3 lb ground beef, a tub of cottage cheese, plenty of cheese" into pantry entries. */
+async function aiParsePantry(st, text, signal) {
+  const ask = `Turn this list of food a family has at home into pantry entries.
+For each thing: if it matches a catalog item, use its id and convert the amount into that item's unit (packages: use typical US sizes, e.g. a medium cottage cheese tub is 16 oz, a dozen eggs is 12 ct). If they gave no amount, use "level":"some". If they say they're well stocked or have lots, use "level":"plenty". If something isn't in the catalog, return just {"name":"short name"}.
+Reply with ONLY JSON: {"items":[{"id":"chicken_breast","qty":5},{"id":"carrot","level":"some"},{"name":"bacon grease"}]}
+
+THEIR LIST:
+${text}
+
+CATALOG (id: name (unit, typical pack)):
+${Object.values(CATALOG).map((it) => `${it.id}: ${it.name} (${it.unit}, pack ${it.pk})`).join('\n')}`;
+  const out = await withTimeout(signal, async (sig) => parseLoose(await aiText(st, ask, { signal: sig })));
+  const list = out && Array.isArray(out.items) ? out.items : Array.isArray(out) ? out : null;
+  if (!list) throw new Error('Could not read that list.');
+  return list.map((x) => ({
+    id: x && CATALOG[x.id] ? x.id : null,
+    qty: Number(x && x.qty) > 0 ? Number(x.qty) : 0,
+    level: x && ['some', 'plenty'].includes(x.level) ? x.level : null,
+    name: x && typeof x.name === 'string' ? x.name : x && x.id && !CATALOG[x.id] ? String(x.id) : '',
+  }));
 }

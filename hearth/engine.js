@@ -260,10 +260,40 @@ function prepSessions(nDays, profile) {
   return out;
 }
 
+/* ---------- pantry inventory ----------
+   st.inventory[id] = { qty, level, at }  level: 'plenty' (never buy), 'some' (about one package), or exact qty.
+   Close swaps count: ground chicken covers ground turkey, 80/20 and 93/7 beef cover each other. */
+const SUBS = { ground_turkey: ['ground_chicken'], ground_chicken: ['ground_turkey'], lean_beef: ['ground_beef'], ground_beef: ['lean_beef'], greek_yogurt: [], vanilla_yogurt: [] };
+function invAvail(id, st) {
+  const e = st.inventory && st.inventory[id];
+  if (!e || !CATALOG[id]) return 0;
+  if (e.level === 'plenty') return Infinity;
+  if (e.level === 'some') return CATALOG[id].pk;
+  return Math.max(0, Number(e.qty) || 0);
+}
 function inPantry(id, st) {
   const it = CATALOG[id];
+  if (st.inventory && st.inventory[id] && st.inventory[id].level === 'plenty') return true;
   if (st.pantry && id in st.pantry) return st.pantry[id];
   return it.staple && !st.profile.buyStaples;
+}
+// Split what the plan needs into what the pantry covers and what to buy.
+function allocatePantry(needs, st) {
+  const left = {};
+  for (const id of Object.keys(st.inventory || {})) left[id] = invAvail(id, st);
+  const net = {}, from = {};
+  for (const id of Object.keys(needs)) { net[id] = needs[id].qty; from[id] = []; }
+  const take = (id, src) => {
+    const have = left[src] || 0;
+    if (!have || net[id] <= 1e-9) return;
+    const amt = Math.min(have, net[id]);
+    left[src] = have - amt;
+    net[id] -= amt;
+    from[id].push({ id: src, amt });
+  };
+  for (const id of Object.keys(needs)) take(id, id); // own item first
+  for (const id of Object.keys(needs)) for (const sub of SUBS[id] || []) take(id, sub);
+  return { net, from, left };
 }
 
 function bestOffer(id, qty, stores, st, mode) {
@@ -285,9 +315,11 @@ function cartFor(needs, stores, st) {
   const mode = st.profile.priceMode || 'week';
   const items = [];
   let total = 0, waste = 0, missing = 0, doubt = 0;
+  const alloc = allocatePantry(needs, st);
   for (const id of Object.keys(needs)) {
     if (inPantry(id, st)) continue;
-    const qty = needs[id].qty;
+    const qty = alloc.net[id];
+    if (qty <= 1e-6) continue; // fully covered by the pantry
     const forced = st.itemStore && st.itemStore[id];
     let offer = forced && st.profile.stores[forced] ? bestOffer(id, qty, [forced], st, mode) : null;
     if (!offer) offer = bestOffer(id, qty, stores, st, mode);
@@ -305,10 +337,10 @@ function cartFor(needs, stores, st) {
     }
     total += offer.cost;
     if (offer.src === 'est' && offer.store && offer.store !== 'walmart') doubt += offer.cost * 0.06;
-    items.push({ id, qty, recipes: [...needs[id].recipes], ...offer });
+    items.push({ id, qty, gross: needs[id].qty, recipes: [...needs[id].recipes], ...offer });
   }
   const used = STORE_IDS.filter((s) => items.some((x) => x.store === s));
-  return { items, total: round2(total), waste: round2(waste), missing, doubt, stores: used };
+  return { items, total: round2(total), waste: round2(waste), missing, doubt, stores: used, alloc };
 }
 
 function subsets(arr, maxK) {
@@ -332,6 +364,18 @@ function bestCart(needs, st) {
     if (!best || score < best._score) best = Object.assign(c, { _score: score });
   }
   return best;
+}
+
+function pantryUse(plan, st) {
+  const needs = needsFor(plan, st);
+  const { from } = allocatePantry(needs, st);
+  const use = {};
+  for (const [id, list] of Object.entries(from)) for (const { id: src, amt } of list) {
+    if (!use[src]) use[src] = { amt: 0, for: new Set() };
+    use[src].amt += amt;
+    for (const r of needs[id].recipes) use[src].for.add(r);
+  }
+  return use;
 }
 
 /* ---------- shopping trips ---------- */
@@ -364,7 +408,7 @@ function tripCarts(plan, st) {
       out[0].items.push({ ...x, trip: 0, key: x.id });
       continue;
     }
-    let carry = 0;
+    let carry = Math.max(0, (x.gross || x.qty) - x.qty); // pantry stock is eaten first
     trips.forEach((t, i) => {
       const n = tripNeeds[i][x.id];
       if (!n) return;
@@ -394,9 +438,23 @@ function eligible(r, meal, st) {
   return true;
 }
 
+function pantryBonus(r, st) {
+  if (!st.inventory) return 0;
+  let b = 0;
+  for (const [id] of r.i) {
+    const it = CATALOG[id];
+    if (!it || it.staple) continue;
+    const have = invAvail(id, st) + (SUBS[id] || []).reduce((t, x) => t + invAvail(x, st), 0);
+    if (!have) continue;
+    if (it.aisle === 'meat' || it.aisle === 'seafood') b += 2;
+    else if (PERISHABLE.has(it.aisle)) b += 1;
+    else b += 0.4;
+  }
+  return Math.min(4, b);
+}
 function recipeScore(r, st) {
   const p = st.profile;
-  let s = 1;
+  let s = 1 + pantryBonus(r, st);
   for (const g of p.goals) if (r.tags.includes(g)) s += g === 'kid' ? 3 : 2.5;
   if (hasKids(p) && r.tags.includes('kid')) s += 1.5;
   if ((st.favorites || []).includes(r.id)) s += 3;
@@ -668,4 +726,21 @@ function parseRecipeText(text) {
     else steps.push(raw);
   }
   return { name, ingredients, steps, unmatched };
+}
+
+/* Pantry text without AI: split on commas, lines and "and"; match each piece to the catalog. */
+function parsePantryText(text) {
+  const parts = text.split(/[\n,;]+|\band\b/i).map((x) => x.trim()).filter((x) => x.length > 1);
+  return parts.map((raw) => {
+    if (/grease|drippings|\bfat\b/i.test(raw)) return { name: raw };
+    const it = matchIngredient(raw);
+    if (!it) return { name: raw };
+    if (/plenty|stocked|lots|bunch of|all /i.test(raw)) return { id: it.id, level: 'plenty' };
+    if (!/\d/.test(raw)) return { id: it.id, level: 'some' };
+    let q = parseQty(raw);
+    if (/(lb|pound)/i.test(raw) && it.unit === 'oz') q *= 16;
+    else if (/(oz|ounce)/i.test(raw) && it.unit === 'lb') q /= 16;
+    else if (/(tub|bag|pack|box|carton|jar|bottle|can)/i.test(raw) && it.unit !== 'ct') q *= it.pk;
+    return { id: it.id, qty: Math.round(q * 100) / 100 };
+  });
 }

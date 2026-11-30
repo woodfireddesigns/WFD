@@ -11,6 +11,7 @@ const CATALOG_ROWS = [
   ['chicken_thigh','Chicken thighs, boneless','meat','lb',3,7.2,'','b','boneless skinless chicken thighs',2],
   ['ground_beef','Ground beef 80/20','meat','lb',1,5.8,'','b','ground beef 80/20',5],
   ['ground_turkey','Ground turkey 93/7','meat','lb',1,4.6,'','b','ground turkey 93/7',3],
+  ['ground_chicken','Ground chicken','meat','lb',1,5.47,'','b','ground chicken',3],
   ['steak','Sirloin steak','meat','lb',1.5,13.5,'','b','sirloin steak',2],
   ['lean_beef','Lean ground beef 93/7','meat','lb',1,6.97,'','b','ground beef 93/7 lean',3],
   ['pepperoni','Turkey pepperoni','meat','oz',6,2.97,'','b','turkey pepperoni',3],
@@ -38,6 +39,8 @@ const CATALOG_ROWS = [
   ['heavy_cream','Heavy cream','dairy','cup',2,4,'dairy','','heavy whipping cream'],
   ['cream_cheese','Cream cheese','dairy','oz',8,2.5,'dairy','b','cream cheese',3],
   ['feta','Feta, crumbled','dairy','oz',4,3.18,'dairy','b','crumbled feta',3],
+  ['american_cheese','American singles, 2%','dairy','slice',16,2.98,'dairy','b','2% american cheese singles',2],
+  ['vanilla_yogurt','Vanilla Greek yogurt (Siggi\'s)','dairy','oz',24,5.98,'dairy','b','siggis vanilla skyr yogurt',2],
   // Produce
   ['onion','Yellow onions','produce','ct',6,3.4,'','b','yellow onions 3 lb bag',2],
   ['garlic','Garlic','produce','clove',30,1.5,'','b','garlic bulbs',3],
@@ -63,6 +66,8 @@ const CATALOG_ROWS = [
   ['apple','Apples','produce','ct',6,4.5,'','b','apples 3 lb bag',2],
   ['berries','Strawberries','produce','oz',16,2.9,'','b','strawberries 1 lb',2],
   ['green_onion','Green onions','produce','ct',1,0.78,'','','green onions bunch'],
+  ['kale','Kale','produce','ct',1,1.98,'','','kale bunch'],
+  ['squash','Butternut squash','produce','ct',1,2.48,'','','butternut squash'],
   ['cilantro','Cilantro','produce','ct',1,0.68,'','','fresh cilantro'],
   // Frozen
   ['stir_fry_veg','Stir-fry vegetables, frozen','frozen','oz',16,2.5,'','b','frozen stir fry vegetables',2.5],
@@ -322,6 +327,26 @@ const RECIPES = [
   { id:'d49', mp:1, n:'Egg Roll in a Bowl', m:'d', t:20, pro:'turkey', h:1, mac:[490,38,50,13],
     i:[['ground_turkey',1.5],['cabbage',1],['carrot',0.5],['soy_sauce',4],['garlic',3],['green_onion',1],['rice',1]],
     s:['Cook rice.','Brown turkey with garlic.','Add shredded cabbage and carrot and stir-fry 5 min.','Season with soy sauce and top with green onion. Skip the rice for low carb.'] },
+
+  // Use-it-up recipes for what's usually in the fridge
+  { id:'d50', mp:1, n:'Sheet-Pan Chicken, Squash & Sweet Potato', m:'d', t:40, pro:'chicken', h:1, mac:[520,44,48,15],
+    i:[['chicken_breast',1.5],['squash',1],['sweet_potato',1.5],['kale',1],['olive_oil',3],['paprika',2],['garlic_powder',1]],
+    s:['Heat oven to 425°F.','Peel and cube squash and sweet potato, toss with 2 tbsp oil, paprika and salt, roast 20 min.','Add cubed chicken tossed in garlic powder and roast 15 min more.','Toss in chopped kale for the last 5 min until crisp at the edges.'] },
+  { id:'d51', mp:1, n:'Beef & Cabbage Rice Bowls', m:'d', t:25, pro:'beef', k:1, mac:[640,38,66,24],
+    i:[['ground_beef',1.5],['cabbage',0.5],['carrot',0.5],['soy_sauce',4],['garlic',3],['honey',1],['rice',1.5],['green_onion',1]],
+    s:['Cook rice.','Brown beef with garlic and drain.','Add shredded cabbage and carrot and stir-fry 5 min.','Season with soy sauce and honey. Bowl over rice with green onion.'] },
+  { id:'d52', mp:1, n:'Ground Chicken Taco Rice Bowls', m:'d', t:25, pro:'chicken', k:1, mac:[600,42,64,18],
+    i:[['ground_chicken',1.5],['taco_seasoning',2],['rice',1.5],['black_beans',1],['corn',8],['salsa',8],['cheddar',3],['lettuce',1]],
+    s:['Cook rice.','Brown ground chicken with taco seasoning and a splash of water.','Warm beans and corn.','Bowl it up with salsa, cheese and shredded lettuce.'] },
+  { id:'d53', mp:1, n:'Loaded Potato Soup', m:'d', t:35, pro:'pork', k:1, mac:[560,32,52,24],
+    i:[['potato',2.5],['bacon',6],['celery',1],['onion',1],['carrot',0.5],['broth',4],['cottage_cheese',12],['cheddar',4]],
+    s:['Cook bacon in a pot, remove and crumble.','Soften onion, celery and carrot in the fat.','Add cubed potatoes and broth and simmer 15 min.','Blend cottage cheese smooth and stir in with the cheddar. Top with bacon.'] },
+  { id:'l12', mp:1, n:'Kale Chicken Caesar Wraps', m:'l', t:20, pro:'chicken', mac:[480,40,30,22],
+    i:[['chicken_breast',1],['kale',1],['parmesan',2],['caesar',3],['tortillas_flour',4]],
+    s:['Cook and slice chicken.','Massage chopped kale with dressing for 1 min.','Fill tortillas with kale, chicken and parmesan and wrap tight.'] },
+  { id:'b15', mp:1, n:'Vanilla Yogurt Power Bowls', m:'b', t:5, pro:'veg', k:1, mac:[390,27,54,7],
+    i:[['vanilla_yogurt',24],['granola',1],['berries',8],['banana',2]],
+    s:['Spoon yogurt into bowls or jars.','Top with berries, banana and granola (keep granola separate if prepping ahead).'] },
 
   // Breakfasts
   { id:'b01', n:'Cheesy Scrambled Eggs, Toast & Berries', m:'b', t:10, pro:'egg', k:1, mac:[455,25,37,24],

@@ -202,3 +202,6 @@ input[type=range] { width: 100%; accent-color: var(--ember); }
 .card.prep .ing { border-color: rgba(255,255,255,.12); }
 .card.prep .btn { background: var(--ember); }
 .sheet-x { position: sticky; top: 0; float: right; margin: -4px -6px 0 8px; width: 36px; height: 36px; border-radius: 50%; background: var(--line-2); font-size: 22px; line-height: 1; color: var(--ink-2); z-index: 2; }
+.tabbar nav { grid-template-columns: repeat(6, 1fr); }
+.tabbar button { font-size: 10.5px; }
+.inv-qty { width: 88px; padding: 7px 10px; }

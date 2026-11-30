@@ -35,6 +35,8 @@ const DEFAULT_STATE = {
   weeks: {},
   people: [],
   macroPerson: null,
+  inventory: {},
+  otherPantry: [],
   tab: 'setup',
   listGroup: 'store',
 };
@@ -54,11 +56,22 @@ const IN_CLAUDE = !!(window.claude && window.claude.use);
    Local copy in localStorage (when allowed). Inside claude.ai the shared household copy lives in the
    page's db: home/state holds the plan and settings, home/checks holds list check-offs per item so two
    people shopping at once never overwrite each other. */
-const LOCAL_ONLY = ['tab', 'listGroup', 'checked', 'macroPerson'];
-const sync = { ref: null, checksRef: null, ready: false, lastSent: null, writing: false, again: false, status: IN_CLAUDE ? 'connecting' : 'local', t: null };
+const LOCAL_ONLY = ['tab', 'listGroup', 'checked', 'macroPerson', 'inventory', 'otherPantry'];
+// The pantry syncs in its own document (home/pantry) so pantry edits and plan edits never overwrite each other.
+const sync = { ref: null, checksRef: null, pantryRef: null, pantryReady: false, lastPantry: null, pantryT: null, ready: false, lastSent: null, writing: false, again: false, status: IN_CLAUDE ? 'connecting' : 'local', t: null };
 
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage blocked */ } }
-function save() { saveLocal(); queuePush(); }
+function save() { saveLocal(); queuePush(); queuePantry(); }
+function pantryJson() { return JSON.stringify({ items: st.inventory || {}, other: st.otherPantry || [] }); }
+function queuePantry() {
+  if (!sync.pantryRef || !sync.pantryReady || sync.status === 'readonly') return;
+  clearTimeout(sync.pantryT);
+  sync.pantryT = setTimeout(async () => {
+    const json = pantryJson();
+    if (json === sync.lastPantry) return;
+    try { const v = JSON.parse(json); await sync.pantryRef.set({ items: v.items, other: v.other, at: Date.now() }); sync.lastPantry = json; } catch (e) { syncError(e); }
+  }, 700);
+}
 
 function sharedJson() {
   const o = {};
@@ -95,8 +108,8 @@ function syncError(e) {
 function applyRemote(json) {
   try {
     const remote = JSON.parse(json);
-    const keep = { tab: st.tab, listGroup: st.listGroup, checked: st.checked, apiKey: st.profile.apiKey, macroPerson: st.macroPerson };
-    st = { ...DEFAULT_STATE, ...remote, tab: keep.tab, listGroup: keep.listGroup, checked: keep.checked, macroPerson: keep.macroPerson,
+    const keep = { tab: st.tab, listGroup: st.listGroup, checked: st.checked, apiKey: st.profile.apiKey, macroPerson: st.macroPerson, inventory: st.inventory, otherPantry: st.otherPantry };
+    st = { ...DEFAULT_STATE, ...remote, tab: keep.tab, listGroup: keep.listGroup, checked: keep.checked, macroPerson: keep.macroPerson, inventory: keep.inventory, otherPantry: keep.otherPantry,
       profile: { ...DEFAULT_STATE.profile, ...remote.profile, apiKey: keep.apiKey } };
     sync.lastSent = json;
     saveLocal();
@@ -135,6 +148,22 @@ async function initSync() {
   db.doc('market/live').onSnapshot((snap) => {
     const d = snap.exists && snap.data();
     if (d && d.stores && setMarket(JSON.parse(JSON.stringify(d)))) safeRender();
+  }, () => {});
+  sync.pantryRef = db.doc('home/pantry');
+  sync.pantryRef.onSnapshot((snap) => {
+    if (snap.metadata.fromCache && !snap.exists) return;
+    const first = !sync.pantryReady;
+    sync.pantryReady = true;
+    if (snap.exists) {
+      const d = snap.data() || {};
+      const json = JSON.stringify({ items: d.items || {}, other: d.other || [] });
+      if (json !== sync.lastPantry && !snap.metadata.hasPendingWrites) {
+        sync.lastPantry = json;
+        st.inventory = JSON.parse(JSON.stringify(d.items || {}));
+        st.otherPantry = Array.isArray(d.other) ? d.other.slice() : [];
+        saveLocal(); safeRender();
+      }
+    } else if (first && (Object.keys(st.inventory || {}).length || (st.otherPantry || []).length)) queuePantry();
   }, () => {});
   sync.checksRef.onSnapshot((snap) => {
     const items = (snap.exists && snap.data() && snap.data().items) || {};
@@ -205,6 +234,7 @@ const ICON = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 13.8 9l6.7 1.8-6.7 1.9L12 19.5l-1.8-6.8L3.5 10.8 10.2 9z"/></svg>',
   target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  jar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8M7.5 6h9"/><path d="M7.5 6C6 7.3 5.5 8.5 5.5 10.5v7a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-7c0-2-.5-3.2-2-4.5"/><path d="M8.5 12.5h7"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
@@ -606,6 +636,68 @@ function viewMacros() {
   return out;
 }
 
+function invLabel(id) {
+  const e = st.inventory[id];
+  if (!e) return '';
+  if (e.level === 'plenty') return 'Plenty';
+  if (e.level === 'some') return 'Some';
+  return fmtQty(Number(e.qty) || 0, CATALOG[id].unit);
+}
+function pantryRow(id, use) {
+  const it = CATALOG[id];
+  const e = st.inventory[id];
+  const u = use[id];
+  const have = invAvail(id, st);
+  const short = st.plan ? (() => { const need = needsFor(st.plan, st)[id]; return need && have !== Infinity && need.qty > have + 1e-6 ? need.qty - have : 0; })() : 0;
+  const unitWord = { ct: 'count', clove: 'cloves', slice: 'slices' }[it.unit] || it.unit;
+  return `<div class="item" style="align-items:flex-start">
+    <div class="grow">
+      <div class="name">${esc(it.name)}</div>
+      ${u ? `<div class="sub" style="color:var(--sage)">This plan uses ${fmtQty(u.amt, it.unit)} · ${esc([...u.for].slice(0, 2).join(', '))}</div>` : '<div class="sub">Not in this plan</div>'}
+      ${short ? `<div class="sub" style="color:#B8862B">Short ${fmtQty(short, it.unit)}, the rest is on the list</div>` : ''}
+      <div class="row wrap" style="gap:6px;margin-top:8px">
+        <input class="field inv-qty" inputmode="decimal" data-inv="${id}" value="${e.level ? '' : (Number(e.qty) || '')}" placeholder="Amount">
+        <span class="small muted">${unitWord}</span>
+        <button class="chip sm ${e.level === 'some' ? 'on' : ''}" data-a="invLevel" data-id="${id}" data-v="some">Some</button>
+        <button class="chip sm ${e.level === 'plenty' ? 'on' : ''}" data-a="invLevel" data-id="${id}" data-v="plenty">Plenty</button>
+      </div>
+    </div>
+    <button class="mini" data-a="invDel" data-id="${id}">Remove</button>
+  </div>`;
+}
+function viewPantry() {
+  const ids = Object.keys(st.inventory).filter((id) => CATALOG[id]);
+  const use = st.plan ? pantryUse(st.plan, st) : {};
+  const saved = Object.entries(use).reduce((t, [id, u]) => t + (isFinite(u.amt) ? u.amt * CATALOG[id].price / CATALOG[id].pk : 0), 0);
+  const options = Object.values(CATALOG).filter((it) => !st.inventory[it.id]).sort((a, b) => a.name.localeCompare(b.name));
+  let body = AISLES.map(([a, label]) => {
+    const list = ids.filter((id) => CATALOG[id].aisle === a).sort((x, y) => CATALOG[x].name.localeCompare(CATALOG[y].name));
+    if (!list.length) return '';
+    return `<div class="card tight"><div class="store-head"><h2 class="grow">${label}</h2><span class="small muted">${list.length}</span></div>${list.map((id) => pantryRow(id, use)).join('')}</div>`;
+  }).join('');
+  if (st.otherPantry.length) {
+    body += `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Other things on hand</div>
+      <div class="chips">${st.otherPantry.map((x, i) => `<span class="chip sm" style="cursor:default">${esc(x)} <button class="mini" data-a="otherDel" data-i="${i}" aria-label="remove">×</button></span>`).join('')}</div>
+      <div class="small muted" style="margin-top:8px">Claude sees these when it writes recipes.</div></div>`;
+  }
+  return `
+  <div class="top"><div class="grow"><div class="brand">${ICON.flame}Hearth</div><h1>Pantry</h1>
+    <div class="muted">${ids.length + st.otherPantry.length} items on hand${saved >= 1 ? ` · this plan uses about <b class="num" style="color:var(--sage)">${money0(saved)}</b> of it` : ''}</div></div></div>
+  <div class="card">
+    <div class="eyebrow" style="margin-bottom:8px">Tell Hearth what you have</div>
+    <textarea class="field" id="pantryText" style="min-height:90px" placeholder="3 lb ground beef, 5 lb chicken breast, 20 oz shredded mozzarella, carrots, kale, plenty of cheese..."></textarea>
+    <button class="btn ember" style="margin-top:10px" data-a="invParse">${ICON.plus}Add to pantry</button>
+    <div class="small muted" style="margin-top:8px">Type it like you'd text it. No amount means "some". Hearth subtracts the pantry from your grocery list and plans meals around it.</div>
+  </div>
+  <div class="row" style="gap:8px;margin-bottom:14px">
+    <select class="field grow" id="invPick"><option value="">Add one item...</option>${options.map((it) => `<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select>
+    <button class="btn sm" data-a="invPickAdd">Add</button>
+  </div>
+  ${body || '<div class="notice">Your pantry is empty. Add what you have above.</div>'}
+  ${st.plan && Object.keys(use).length ? `<button class="btn ghost" style="margin-top:4px" data-a="invCooked">Cooked this plan: subtract what it used</button>` : ''}
+  <p class="small muted" style="text-align:center;margin-top:12px">Spices, salt, oil and soy sauce count as on hand unless you turn on "Put staples on the list" in Setup.</p>`;
+}
+
 function recipeCard(r) {
   const fav = st.favorites.includes(r.id);
   return `<button class="rcard" data-a="open" data-id="${r.id}">
@@ -653,7 +745,7 @@ function itemRow(x) {
     <button class="check ${done ? 'on' : ''}" data-a="check" data-id="${key}" aria-label="check">${ICON.check}</button>
     <div class="grow">
       <div class="name">${esc(it.name)}</div>
-      <div class="sub">Need ${fmtQty(x.qty, it.unit)} · buy ${x.packs} × ${fmtQty(x.pk, it.unit)}</div>
+      <div class="sub">Need ${fmtQty(x.qty, it.unit)}${x.gross && x.gross - x.qty > 0.01 ? ` more (have ${fmtQty(x.gross - x.qty, it.unit)})` : ''} · buy ${x.packs} × ${fmtQty(x.pk, it.unit)}</div>
       <div class="sub" style="font-size:11.5px">${esc(x.recipes.slice(0, 2).join(', '))}${x.recipes.length > 2 ? ` +${x.recipes.length - 2}` : ''}</div>
       ${x.desc ? `<div class="sub" style="font-size:11.5px">${esc(x.desc)}</div>` : ''}
       <div class="row" style="gap:12px;margin-top:4px">
@@ -715,6 +807,7 @@ function viewList() {
     <button class="${st.listGroup === 'store' ? 'on' : ''}" data-a="group" data-v="store">By store</button>
     <button class="${st.listGroup === 'aisle' ? 'on' : ''}" data-a="group" data-v="aisle">By aisle</button>
   </div>
+  ${(() => { const u = pantryUse(st.plan, st); const n = Object.keys(u).filter((id) => !CATALOG[id].staple).length; return n ? `<div class="notice" style="background:var(--sage-soft);color:var(--sage)"><b>${n} items</b> come from your pantry and aren't on this list. <button class="mini" data-a="tab" data-v="pantry">See pantry</button></div>` : ''; })()}
   <div class="notice"><b>Verified</b> prices come from your Salisbury stores and refresh weekly. Tap any price to enter what you actually paid; your price always wins. Tap the store tag to move an item.</div>
   ${body}
   ${neededPantry.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Assumed in your pantry</div>
@@ -854,9 +947,9 @@ function sheetImport() {
 
 /* ---------- render ---------- */
 function render() {
-  const view = { setup: viewSetup, plan: viewPlan, recipes: viewRecipes, list: viewList, macros: viewMacros }[st.tab] || viewSetup;
+  const view = { setup: viewSetup, plan: viewPlan, recipes: viewRecipes, list: viewList, macros: viewMacros, pantry: viewPantry }[st.tab] || viewSetup;
   const listCount = st.plan ? (() => { const c = currentCart(); const t = c.trips[Math.min(ui.trip, c.trips.length - 1)]; return t.items.filter((x) => !st.checked[x.key]).length; })() : 0;
-  const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['macros', 'Macros', ICON.target], ['setup', 'Setup', ICON.sliders]];
+  const tabs = [['plan', 'Week', ICON.cal], ['recipes', 'Recipes', ICON.book], ['list', 'List', ICON.cart], ['pantry', 'Pantry', ICON.jar], ['macros', 'Macros', ICON.target], ['setup', 'Setup', ICON.sliders]];
   let sheet = '';
   if (ui.sheet) {
     const fn = { recipe: sheetRecipe, swap: sheetSwap, addTo: sheetAddTo, import: sheetImport, price: sheetPrice, receipt: sheetReceipt, prep: sheetPrep }[ui.sheet.type];
@@ -1023,8 +1116,8 @@ const actions = {
   prepGuide: (el) => { ui.sheet = { type: 'prep', i: Number(el.dataset.i) }; render(); },
   trip: (el) => { ui.trip = Number(el.dataset.v); render(); window.scrollTo(0, 0); },
   group: (el) => { st.listGroup = el.dataset.v; save(); render(); },
-  have: (el) => { st.pantry[el.dataset.id] = true; save(); render(); toast(`${CATALOG[el.dataset.id].name} marked as on hand.`); },
-  need: (el) => { st.pantry[el.dataset.id] = false; save(); render(); },
+  have: (el) => { st.inventory[el.dataset.id] = { level: 'plenty', at: Date.now() }; save(); render(); toast(`${CATALOG[el.dataset.id].name} added to your pantry.`); },
+  need: (el) => { st.pantry[el.dataset.id] = false; delete st.inventory[el.dataset.id]; save(); render(); },
   cycleStore: (el) => {
     const id = el.dataset.id;
     const opts = STORE_IDS.filter((s) => st.profile.stores[s] && priceAt(id, s, st));
@@ -1060,6 +1153,54 @@ const actions = {
   pauto: () => { const pr = activePerson(); pr.portion = null; recalcExtra(); save(); render(); },
   boost: (el) => { const pr = activePerson(); pr.boosters = [...(pr.boosters || []), el.dataset.id]; recalcExtra(); save(); render(); toast('Added. It\'s on the grocery list for each day.'); },
   unboost: (el) => { const pr = activePerson(); pr.boosters = (pr.boosters || []).filter((x) => x !== el.dataset.id); recalcExtra(); save(); render(); },
+  invLevel: (el) => { const id = el.dataset.id; const e = st.inventory[id]; st.inventory[id] = e && e.level === el.dataset.v ? { qty: CATALOG[id].pk, at: Date.now() } : { level: el.dataset.v, at: Date.now() }; save(); render(); },
+  invDel: (el) => { delete st.inventory[el.dataset.id]; save(); render(); },
+  otherDel: (el) => { st.otherPantry.splice(Number(el.dataset.i), 1); save(); render(); },
+  invPickAdd: () => {
+    const id = (document.getElementById('invPick') || {}).value;
+    if (!id) return toast('Pick an item first.');
+    st.inventory[id] = { level: 'some', at: Date.now() }; save(); render();
+    toast(`${CATALOG[id].name} added. Set an amount if you know it.`);
+  },
+  invParse: async () => {
+    const text = ((document.getElementById('pantryText') || {}).value || '').trim();
+    if (text.length < 3) return toast('Type what you have first.');
+    let items = null;
+    if (ui.ai === 'sample' || st.profile.apiKey) {
+      const ctl = new AbortController();
+      ui.aiCtl = ctl; ui.loading = 'Sorting your pantry'; ui.loadingSub = 'Matching items and amounts'; render();
+      try { items = await aiParsePantry(st, text, ctl.signal); } catch (e) { toast('AI error, using basic matching: ' + String(e.message || e).slice(0, 80)); }
+      ui.aiCtl = null; ui.loading = null;
+    }
+    if (!items) items = parsePantryText(text);
+    let added = 0;
+    const other = [];
+    for (const x of items) {
+      if (x.id && CATALOG[x.id]) {
+        const prev = st.inventory[x.id];
+        if (x.level) st.inventory[x.id] = { level: x.level, at: Date.now() };
+        else if (x.qty > 0) st.inventory[x.id] = { qty: Math.round(((prev && !prev.level ? Number(prev.qty) || 0 : 0) + x.qty) * 100) / 100, at: Date.now() };
+        else st.inventory[x.id] = { level: 'some', at: Date.now() };
+        added++;
+      } else if (x.name) other.push(x.name);
+    }
+    for (const o of other) if (!st.otherPantry.includes(o)) st.otherPantry.push(o.slice(0, 40));
+    save(); render();
+    toast(`Added ${added} item${added === 1 ? '' : 's'}${other.length ? `, plus ${other.length} kept as notes` : ''}.`);
+  },
+  invCooked: () => {
+    const use = pantryUse(st.plan, st);
+    let n = 0;
+    for (const [id, u] of Object.entries(use)) {
+      const e = st.inventory[id];
+      if (!e || e.level) continue; // "some" and "plenty" can't be counted down
+      const left = Math.round(((Number(e.qty) || 0) - u.amt) * 100) / 100;
+      if (left <= 0.01) delete st.inventory[id]; else e.qty = left;
+      n++;
+    }
+    save(); render();
+    toast(n ? `Subtracted ${n} measured items. Check "Some" items by eye.` : 'Nothing measured to subtract.');
+  },
   receipt: () => {
     if (!st.plan) return toast('Build a week first.');
     const used = currentCart().stores;
@@ -1136,6 +1277,11 @@ document.addEventListener('input', (e) => {
     if (k === 'budget') {
       document.querySelectorAll('[data-f="budget"]').forEach((x) => { if (x !== el) x.value = el.value; });
     }
+  } else if (el.dataset.inv) {
+    const id = el.dataset.inv, v = parseFloat(el.value);
+    if (v > 0) st.inventory[id] = { qty: v, at: Date.now() };
+    save();
+    clearTimeout(window._it); window._it = setTimeout(safeRender, 1200);
   } else if (el.dataset.pf) {
     const pr = activePerson(); if (!pr) return;
     const k = el.dataset.pf, v = el.value;

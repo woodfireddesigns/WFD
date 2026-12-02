@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0a12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HEAT">
+  <title>HEAT · Run your city</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+
+  <header class="hud">
+    <div class="hud-left">
+      <svg class="radar" viewBox="0 0 100 100" aria-label="Today's progress">
+        <circle cx="50" cy="50" r="44" class="radar-track"/>
+        <circle cx="50" cy="50" r="44" class="radar-fill" id="radarFill"/>
+        <text x="50" y="47" class="radar-num" id="radarNum">0/0</text>
+        <text x="50" y="64" class="radar-lbl">TODAY</text>
+      </svg>
+    </div>
+    <div class="hud-right">
+      <div class="cash" id="cash">$0</div>
+      <div class="heat" id="heat" aria-label="Heat level"></div>
+      <div class="rank" id="rank">LVL 1</div>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="jobs" class="on">Jobs</button>
+    <button data-tab="stats">Stats</button>
+    <button data-tab="shop">Shop</button>
+    <button data-tab="crew">Setup</button>
+  </nav>
+
+  <div class="banner" id="banner" aria-live="assertive"></div>
+  <dialog id="sheet"></dialog>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

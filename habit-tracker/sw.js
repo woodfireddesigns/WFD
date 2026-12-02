@@ -1,6 +1,8 @@
 // Stale-while-revalidate app shell: opens instantly offline, picks up new versions on next launch.
-const CACHE = 'heat-v1';
-const ASSETS = ['./', 'index.html', 'styles.css', 'engine.js', 'app.js', 'manifest.webmanifest',
+const CACHE = 'heat-v2';
+const ASSETS = ['./', 'index.html', 'styles.css', 'engine.js', 'app.js', 'manifest.webmanifest', 'fonts.css',
+  'fonts/bungee-400.woff2', 'fonts/monoton-400.woff2', 'fonts/mr-dafoe-400.woff2', 'fonts/vt323-400.woff2',
+  'fonts/barlow-semi-condensed-400.woff2', 'fonts/barlow-semi-condensed-600.woff2', 'fonts/barlow-semi-condensed-800.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

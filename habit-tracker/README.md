@@ -11,6 +11,16 @@ Working title. Habits are **jobs**. Finishing one pays in-game **cash**. Cash bu
 - **Past days:** the Jobs tab can step back 6 days to log something you forgot.
 - **Retiring a job** stops it from today and keeps its history.
 
+## Look: Ocean Drive, 1986
+Dusk sky, striped retro sun, sea shimmer, deco skyline and palms (all hand-built SVG in `index.html`), with VHS scanlines on top.
+
+Type pack, self-hosted in `fonts/` so it works offline (all SIL Open Font License):
+- **Monoton**: neon-tube logo and rank
+- **Mr Dafoe**: hotel-sign script for headings and banner kickers
+- **Bungee**: signage caps for cash, payouts, buttons, tabs
+- **VT323**: VHS deck readouts (dates, labels, meta)
+- **Barlow Semi Condensed**: body text you actually have to read
+
 ## Stack
 Vanilla JS, no build step, no framework. Same pattern as Kiln.
 - `engine.js`: pure game logic, no DOM. Tested.

@@ -42,10 +42,12 @@ function chime(kind) {
 }
 
 let bannerTimer;
-function banner(title, sub, tone = 'gold') {
+const KICKS = ['Smooth.', 'Easy money.', 'Clean.', 'Respect.', 'Too easy.', 'Nice work.', 'Cold.'];
+function banner(title, sub, tone = 'gold', kick) {
+  kick = kick || KICKS[Math.floor(Math.random() * KICKS.length)];
   const b = $('#banner');
   b.className = 'banner show ' + tone;
-  b.innerHTML = `<div class="b-title">${esc(title)}</div>${sub ? `<div class="b-sub">${esc(sub)}</div>` : ''}`;
+  b.innerHTML = `<div class="b-kick">${esc(kick)}</div><div class="b-title">${esc(title)}</div>${sub ? `<div class="b-sub">${esc(sub)}</div>` : ''}`;
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { b.className = 'banner'; }, 1900);
 }
@@ -108,8 +110,9 @@ function renderJobs() {
     <section class="day-head">
       <button class="nav-day" data-step="-1" ${k <= E.addDays(t, -6) ? 'disabled' : ''} aria-label="Previous day">‹</button>
       <div>
-        <h1>${esc(label)}</h1>
-        <p class="muted">${d.done} of ${d.due} jobs · ${money(remaining)} still on the table</p>
+        <h1 class="script">${esc(label)}</h1>
+        <div class="vhs-stamp">${E.parseKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: '2-digit' }).replace(/,/g, '')} · ${d.done}/${d.due} jobs</div>
+        <p class="muted">${money(remaining)} still on the table</p>
       </div>
       <button class="nav-day" data-step="1" ${k >= t ? 'disabled' : ''} aria-label="Next day">›</button>
     </section>
@@ -149,8 +152,8 @@ function toggleJob(id) {
   save(); render();
   const after = E.progress(E.totalJobs(S.log) * E.XP_PER_JOB).lvl;
   const d = E.daySummary(S.habits, S.log, k);
-  if (after > before) { chime('clean'); banner(`Level ${after}`, `Promoted: ${E.rankName(after)}`, 'pink'); }
-  else if (d.clean) { chime('clean'); banner('Clean sweep', `Every job done · +${money(h.reward)}`, 'teal'); }
+  if (after > before) { chime('clean'); banner(`Level ${after}`, `Now: ${E.rankName(after)}`, 'pink', 'Promoted.'); }
+  else if (d.clean) { chime('clean'); banner('Clean sweep', `+${money(h.reward)} · day closed`, 'teal', 'All of it.'); }
   else { chime('job'); banner('Job done', `+${money(h.reward)}`); }
 }
 
@@ -173,7 +176,7 @@ function renderStats() {
 
   return `
     <section class="card rank-card">
-      <div class="rank-big">${E.rankName(p.lvl)}</div>
+      <div class="rank-kicker">Current rank</div><div class="rank-big">${E.rankName(p.lvl)}</div>
       <div class="muted">Level ${p.lvl} · ${E.totalJobs(S.log)} jobs done · ${money(E.earned(S.habits, S.log))} earned all-time</div>
       <div class="bar"><span style="width:${Math.round(p.pct * 100)}%"></span></div>
       <div class="muted small">${p.span - p.into} XP to level ${p.lvl + 1}</div>
@@ -211,7 +214,7 @@ function renderShop() {
   const recent = S.purchases.slice(-5).reverse();
   return `
     <section class="day-head solo">
-      <div><h1>The Shop</h1><p class="muted">Real rewards, bought with what you earned. Price them so they take a week or two.</p></div>
+      <div><h1 class="script">The Shop</h1><p class="muted">Real rewards, bought with what you earned. Price them so they take a week or two.</p></div>
     </section>
     <ul class="shop">
       ${S.rewards.map(r => {
@@ -250,7 +253,7 @@ function catSelect(sel) {
 function renderCrew() {
   const active = S.habits.filter(h => !h.archived);
   return `
-    <section class="day-head solo"><div><h1>Setup</h1><p class="muted">Your jobs, your payouts. Harder habits should pay more.</p></div></section>
+    <section class="day-head solo"><div><h1 class="script">Setup</h1><p class="muted">Your jobs, your payouts. Harder habits should pay more.</p></div></section>
     <ul class="edit-list">
       ${active.map(h => `<li class="c-${h.cat}">
         <div><b>${esc(h.name)}</b><div class="muted small">${E.CATS[h.cat].name} · ${money(h.reward)} · ${h.days.length === 7 ? 'Daily' : h.days.map(d => DAY_LETTERS[d]).join(' ')}</div></div>
@@ -351,15 +354,16 @@ function openPresets(onboarding) {
 function renderIntro() {
   return `
     <section class="intro">
-      <div class="intro-kicker">Habit tracker · Open-world rules</div>
-      <h1 class="intro-title">Run<br>your<br>city.</h1>
+      <div class="intro-top vhs-stamp"><span class="rec">Rec</span><span>▶ Play · SP</span></div>
+      <h1 class="logo"><span class="logo-heat">HEAT</span><span class="logo-script">run your city</span></h1>
+      <p class="intro-tag">A habit tracker with street rules</p>
       <ul class="intro-rules">
-        <li><b>Jobs</b> are your daily habits. Finish one, get paid.</li>
-        <li><b>Cash</b> buys real rewards you set in the Shop.</li>
-        <li><b>Heat</b> rises when you skip days. Clean days cool it off.</li>
-        <li><b>Rank</b> climbs with every job. Corner Kid to Legend.</li>
+        <li class="c-money"><b>Jobs</b><span>Your daily habits. Finish one, get paid.</span></li>
+        <li style="--c:var(--sun)"><b>Cash</b><span>Buys real rewards you stock in the Shop.</span></li>
+        <li style="--c:var(--red)"><b>Heat</b><span>Rises when you skip days. Clean days cool it off.</span></li>
+        <li class="c-mind"><b>Rank</b><span>Climbs with every job. Nobody to Legend.</span></li>
       </ul>
-      <button class="btn gold wide big" data-start>Start the game</button>
+      <button class="btn gold wide big" data-start>Press start</button>
     </section>`;
 }
 
@@ -388,7 +392,7 @@ document.addEventListener('click', e => {
     if (!r || E.cash(S) < r.price) return;
     if (!confirm(`Buy "${r.name}" for ${money(r.price)}?`)) return;
     S.purchases.push({ id: uid(), rewardId: r.id, name: r.name, price: r.price, date: today() });
-    save(); render(); chime('buy'); banner('Purchased', `${r.name} · go enjoy it`, 'pink');
+    save(); render(); chime('buy'); banner('Purchased', r.name, 'pink', 'Treat yourself.');
     return;
   }
   if (t.dataset.delreward) { S.rewards = S.rewards.filter(r => r.id !== t.dataset.delreward); save(); return render(); }
@@ -418,7 +422,7 @@ document.addEventListener('change', e => {
     t.files[0].text().then(txt => {
       const data = JSON.parse(txt);
       if (!Array.isArray(data.habits) || typeof data.log !== 'object') throw new Error('bad file');
-      S = Object.assign(defaultState(), data); save(); render(); banner('Restored', 'Backup loaded', 'teal');
+      S = Object.assign(defaultState(), data); save(); render(); banner('Restored', 'Backup loaded', 'teal', 'Welcome back.');
     }).catch(() => alert('That file is not a HEAT backup.'));
   }
 });
